@@ -2,6 +2,7 @@
 
 ## Unveröffentlicht
 
+- Aussehen und Bedienung wie Nexora: Seitenleiste links (einklappen mit Strg+\, Breite ziehen), Grundton grau, weiß oder dunkel und Akzentfarbe im Kontomenü.
 - Sicherheit: Der Push-Hook liegt bei den Repos statt in /tmp und wird vor jedem Push geprüft.
 - Pushes über 1 MB gehen.
 - Sicherheit: Sichtbarkeit setzt nur der Besitzer, Webhook-Hosts nur ASCII, ein Geheimnis je Hook, Push-Meldungen kommen aus git selbst.
