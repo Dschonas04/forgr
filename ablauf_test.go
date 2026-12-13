@@ -43,9 +43,9 @@ func TestAblaufMitGit(t *testing.T) {
 		sso: NeuesSSO("Forgr", filepath.Join(t.TempDir(), "sso.json"), "FORGR_TEST_SSO_AUS")}
 	a.sso.Durchlass = func(r *http.Request) bool { return gitPfad.MatchString(r.URL.Path) }
 	k := ssoKonto{Name: "anna", Hash: ssoPasswortHash("nur-fuer-den-test")}
-	a.sso.konten = append(a.sso.konten, k)
+	a.sso.TestKontoDazu(k)
 	rec := httptest.NewRecorder()
-	a.sso.lokalAnmelden(rec, httptest.NewRequest("POST", "/", nil), k)
+	a.sso.LokalAnmelden(rec, httptest.NewRequest("POST", "/", nil), k)
 	kekse := append(rec.Result().Cookies(), &http.Cookie{Name: "formular", Value: strings.Repeat("a", 32)})
 
 	s := httptest.NewServer(a.wege())
@@ -415,9 +415,9 @@ func TestAblaufMitGit(t *testing.T) {
 		t.Fatal(err)
 	}
 	vera := ssoKonto{Name: "vera", Hash: ssoPasswortHash("nur-fuer-den-test")}
-	a.sso.konten = append(a.sso.konten, vera)
+	a.sso.TestKontoDazu(vera)
 	veraRec := httptest.NewRecorder()
-	a.sso.lokalAnmelden(veraRec, httptest.NewRequest("POST", "/", nil), vera)
+	a.sso.LokalAnmelden(veraRec, httptest.NewRequest("POST", "/", nil), vera)
 	annas := kekse
 	kekse = append(veraRec.Result().Cookies(), &http.Cookie{Name: "formular", Value: strings.Repeat("a", 32)})
 	tx, err := db.Begin(ctx)

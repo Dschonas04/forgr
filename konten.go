@@ -22,7 +22,7 @@ var kontoName = regexp.MustCompile(`[^a-z0-9._-]+`)
 // aus dem Nutzernamen beim Anbieter; ist er vergeben, mit Zahl dahinter.
 func (a *App) ich(r *http.Request) (Konto, error) {
 	n, ok := a.sso.Wer(r)
-	if !ok && !a.sso.notaus {
+	if !ok && !a.sso.Notaus() {
 		return Konto{}, errors.New("nicht angemeldet")
 	}
 	kennung := n.Kennung
