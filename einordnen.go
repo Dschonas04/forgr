@@ -6,6 +6,8 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+
+	"github.com/Dschonas04/baukasten/web"
 )
 
 func labelListe(s string) []string {
@@ -45,7 +47,7 @@ func (a *App) meilensteine(ctx context.Context, repo string) ([]Meilenstein, err
 }
 
 func (a *App) issueEinordnen(w http.ResponseWriter, r *http.Request) {
-	if !pruefeFormular(w, r) {
+	if !web.PruefeFormular(w, r) {
 		return
 	}
 	repo, _, recht, ok := a.zugang(w, r)
@@ -68,8 +70,8 @@ func (a *App) issueEinordnen(w http.ResponseWriter, r *http.Request) {
 	hier := "/" + repo.Voll() + "/issues/" + strconv.Itoa(i.Nummer)
 	if _, err := a.db.Exec(r.Context(), `UPDATE issues SET labels=$2, meilenstein=$3, geaendert=now() WHERE id::text=$1`,
 		i.ID, labelListe(r.FormValue("labels")), ms); err != nil {
-		zurueck(w, r, hier, "Nicht gespeichert")
+		web.Zurueck(w, r, hier, "Nicht gespeichert")
 		return
 	}
-	zurueck(w, r, hier, "Eingeordnet")
+	web.Zurueck(w, r, hier, "Eingeordnet")
 }

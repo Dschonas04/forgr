@@ -9,6 +9,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/Dschonas04/baukasten/sso"
 )
 
 func gitTest(t *testing.T, dir string, args ...string) {
@@ -111,7 +113,7 @@ func TestNamen(t *testing.T) {
 
 // Das ganze Routing muss sich aufbauen lassen, ohne dass sich Muster beißen.
 func TestWege(t *testing.T) {
-	a := &App{sso: NeuesSSO("Test", filepath.Join(t.TempDir(), "sso.json"), "TEST_SSO_AUS"), v: ladeVorlagen()}
+	a := &App{sso: sso.NeuesSSO("Test", filepath.Join(t.TempDir(), "sso.json"), "TEST_SSO_AUS"), v: ladeVorlagen()}
 	a.sso.Frei = []string{"/statisch/", "/healthz"}
 	h := a.wege()
 	rec := httptest.NewRecorder()

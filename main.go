@@ -17,15 +17,17 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/Dschonas04/baukasten/sso"
+	"github.com/Dschonas04/baukasten/web"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 type App struct {
 	// verwaltung: Änderungen an Konten, Rollen und Anmeldung laufen nacheinander.
-	verwaltung Sperre
+	verwaltung sso.Sperre
 	admins     []string // Vorgabe des Betreibers
 	db         *pgxpool.Pool
-	sso        *SSO
+	sso        *sso.SSO
 	v          Vorlagen
 	repos      string
 	hooks      *Hooks
@@ -36,12 +38,12 @@ func main() {
 	defer stop()
 
 	a := &App{
-		db:    datenbank(ctx, umgebung("FORGR_DB", "postgres://forgr:forgr@localhost:5432/forgr?sslmode=disable")),
-		sso:   NeuesSSO("Forgr", umgebung("FORGR_SSO_DATEI", "./einstellungen/sso.json"), "FORGR_SSO_AUS"),
+		db:    datenbank(ctx, web.Umgebung("FORGR_DB", "postgres://forgr:forgr@localhost:5432/forgr?sslmode=disable")),
+		sso:   sso.NeuesSSO("Forgr", web.Umgebung("FORGR_SSO_DATEI", "./einstellungen/sso.json"), "FORGR_SSO_AUS"),
 		v:     ladeVorlagen(),
-		repos: umgebung("FORGR_REPOS", "./repos"),
+		repos: web.Umgebung("FORGR_REPOS", "./repos"),
 	}
-	a.admins = adminListe(umgebung("FORGR_ADMIN", ""))
+	a.admins = adminListe(web.Umgebung("FORGR_ADMIN", ""))
 	a.sso.ErstesKonto = a.ersterAdmin
 	a.sso.KontoWeg = a.adminEntziehen
 	a.sso.Frei = []string{"/statisch/", "/healthz"}
@@ -51,11 +53,11 @@ func main() {
 		log.Fatalf("Repos: %v", err)
 	}
 
-	a.hooks = neueHooks(umgebung("FORGR_WEBHOOK_ZIELE", ""), umgebung("FORGR_WEBHOOK_GEHEIMNIS", ""))
-	go a.spiegelLauf(ctx, spiegelListe(umgebung("FORGR_SPIEGEL", "")),
-		umgebung("FORGR_SPIEGEL_HOST", "github.com"), umgebung("FORGR_SPIEGEL_TOKEN", ""))
+	a.hooks = neueHooks(web.Umgebung("FORGR_WEBHOOK_ZIELE", ""), web.Umgebung("FORGR_WEBHOOK_GEHEIMNIS", ""))
+	go a.spiegelLauf(ctx, spiegelListe(web.Umgebung("FORGR_SPIEGEL", "")),
+		web.Umgebung("FORGR_SPIEGEL_HOST", "github.com"), web.Umgebung("FORGR_SPIEGEL_TOKEN", ""))
 
-	adresse := ":" + umgebung("FORGR_PORT", "8380")
+	adresse := ":" + web.Umgebung("FORGR_PORT", "8380")
 	srv := &http.Server{Addr: adresse, Handler: a.wege(), ReadHeaderTimeout: 10 * time.Second}
 	go func() {
 		log.Printf("Forgr %s lauscht auf %s", version, adresse)
@@ -74,10 +76,10 @@ var gitPfad = regexp.MustCompile(`^/([a-z0-9][a-z0-9._-]*)/([A-Za-z0-9][A-Za-z0-
 
 func (a *App) wege() http.Handler {
 	m := http.NewServeMux()
-	m.HandleFunc("GET /healthz", gesund)
-	m.HandleFunc("GET /favicon.svg", logo)
-	m.HandleFunc("GET /favicon.ico", logo)
-	m.Handle("GET /statisch/", statisch())
+	m.HandleFunc("GET /healthz", web.Gesund)
+	m.HandleFunc("GET /favicon.svg", web.Logo(webDateien))
+	m.HandleFunc("GET /favicon.ico", web.Logo(webDateien))
+	m.Handle("GET /statisch/", web.Statisch(webDateien))
 	a.sso.Wege(m, a.angemeldet)
 
 	m.HandleFunc("GET /{$}", a.start)
@@ -128,8 +130,8 @@ func (a *App) wege() http.Handler {
 		}
 		rm.ServeHTTP(w, r)
 	}))
-	app := nurAngemeldet(a.sso, m)
-	return sicherheitskopf(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	app := web.NurAngemeldet(a.sso, m)
+	return web.Sicherheitskopf(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if t := gitPfad.FindStringSubmatch(r.URL.Path); t != nil {
 			a.git(w, r, t[1], t[2], t[3])
 			return
@@ -160,7 +162,7 @@ func (a *App) angemeldet(h http.HandlerFunc) http.HandlerFunc {
 		return true
 	}
 	return func(w http.ResponseWriter, r *http.Request) {
-		if !inhaltZuerst(w, r) {
+		if !web.InhaltZuerst(w, r) {
 			return
 		}
 		// Lesen und Testen ändern nichts und brauchen keine Sperre.
@@ -203,7 +205,7 @@ func (a *App) daten(r *http.Request, titel, nav string, d any) Daten {
 
 func basis(r *http.Request) string {
 	schema := "http"
-	if ssoSicher(r) {
+	if sso.Sicher(r) {
 		schema = "https"
 	}
 	return schema + "://" + r.Host

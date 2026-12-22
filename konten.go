@@ -8,8 +8,12 @@ import (
 	"errors"
 	"net/http"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
+
+	"github.com/Dschonas04/baukasten/web"
+	"github.com/jackc/pgx/v5"
 )
 
 type Konto struct {
@@ -55,7 +59,7 @@ func (a *App) ich(r *http.Request) (Konto, error) {
 		if !strings.Contains(err.Error(), "konten_name_key") {
 			return k, err
 		}
-		name = grund + "-" + itoa(i)
+		name = grund + "-" + strconv.Itoa(i)
 	}
 	return k, err
 }
@@ -102,24 +106,20 @@ func (a *App) tokens(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *App) tokensZeigen(w http.ResponseWriter, r *http.Request, ich Konto, neu string) {
-	rows, err := a.db.Query(r.Context(), `SELECT id::text, name, anfang, erstellt, zuletzt FROM tokens WHERE konto=$1::uuid ORDER BY erstellt DESC`, ich.ID)
+	rows, _ := a.db.Query(r.Context(), `SELECT id::text, name, anfang, erstellt, zuletzt FROM tokens WHERE konto=$1::uuid ORDER BY erstellt DESC`, ich.ID)
+	l, err := pgx.CollectRows(rows, func(z pgx.CollectableRow) (t Token, err error) {
+		err = z.Scan(&t.ID, &t.Name, &t.Anfang, &t.Erstellt, &t.Zuletzt)
+		return t, err
+	})
 	if err != nil {
 		http.Error(w, err.Error(), 500)
 		return
-	}
-	defer rows.Close()
-	var l []Token
-	for rows.Next() {
-		var t Token
-		if rows.Scan(&t.ID, &t.Name, &t.Anfang, &t.Erstellt, &t.Zuletzt) == nil {
-			l = append(l, t)
-		}
 	}
 	a.v.zeigen(w, r, "tokens", a.daten(r, "Zugriffstoken", "tokens", map[string]any{"Tokens": l, "Neu": neu, "Ich": ich, "Basis": basis(r)}))
 }
 
 func (a *App) tokenAnlegen(w http.ResponseWriter, r *http.Request) {
-	if !pruefeFormular(w, r) {
+	if !web.PruefeFormular(w, r) {
 		return
 	}
 	ich, err := a.ich(r)
@@ -145,10 +145,10 @@ func (a *App) tokenAnlegen(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *App) tokenLoeschen(w http.ResponseWriter, r *http.Request) {
-	if !pruefeFormular(w, r) {
+	if !web.PruefeFormular(w, r) {
 		return
 	}
 	ich, _ := a.ich(r)
 	a.db.Exec(r.Context(), `DELETE FROM tokens WHERE id::text=$1 AND konto=$2::uuid`, r.PathValue("id"), ich.ID)
-	zurueck(w, r, "/tokens", "Token widerrufen")
+	web.Zurueck(w, r, "/tokens", "Token widerrufen")
 }

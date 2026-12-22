@@ -4,6 +4,8 @@ import (
 	"context"
 	"net/http"
 	"strings"
+
+	"github.com/Dschonas04/baukasten/web"
 )
 
 // Eine Gruppe gilt nur an den Repos dessen, dem sie gehört. Sonst öffnete, wer
@@ -49,7 +51,7 @@ func (a *App) gruppenSeite(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *App) gruppeAendern(w http.ResponseWriter, r *http.Request) {
-	if !pruefeFormular(w, r) {
+	if !web.PruefeFormular(w, r) {
 		return
 	}
 	ich, err := a.ich(r)
@@ -69,7 +71,7 @@ func (a *App) gruppeAendern(w http.ResponseWriter, r *http.Request) {
 	switch aktion := r.FormValue("aktion"); {
 	case id == "":
 		if name == "" || len(name) > 60 {
-			zurueck(w, r, hier, "Name fehlt oder ist zu lang")
+			web.Zurueck(w, r, hier, "Name fehlt oder ist zu lang")
 			return
 		}
 		_, err = a.db.Exec(r.Context(), `INSERT INTO teams (besitzer, name) VALUES ($1::uuid, $2)`, ich.ID, name)
@@ -78,7 +80,7 @@ func (a *App) gruppeAendern(w http.ResponseWriter, r *http.Request) {
 	case aktion == "dazu" || aktion == "weg":
 		k, e := a.kontoNamens(r.Context(), name)
 		if e != nil {
-			zurueck(w, r, hier, "Dieses Konto gibt es nicht. Es entsteht bei der ersten Anmeldung.")
+			web.Zurueck(w, r, hier, "Dieses Konto gibt es nicht. Es entsteht bei der ersten Anmeldung.")
 			return
 		}
 		q := `INSERT INTO team_mitglieder (team, konto) VALUES ($1::uuid, $2::uuid) ON CONFLICT DO NOTHING`
@@ -87,14 +89,14 @@ func (a *App) gruppeAendern(w http.ResponseWriter, r *http.Request) {
 		}
 		_, err = a.db.Exec(r.Context(), q, id, k.ID)
 	default:
-		zurueck(w, r, hier, "Unbekannte Aktion")
+		web.Zurueck(w, r, hier, "Unbekannte Aktion")
 		return
 	}
 	if err != nil {
-		zurueck(w, r, hier, "Nicht gespeichert")
+		web.Zurueck(w, r, hier, "Nicht gespeichert")
 		return
 	}
-	zurueck(w, r, hier, "Gespeichert")
+	web.Zurueck(w, r, hier, "Gespeichert")
 }
 
 func (a *App) darfVerwalten(ctx context.Context, r Repo, konto string) bool {
@@ -118,8 +120,8 @@ func (a *App) teamRecht(w http.ResponseWriter, r *http.Request) {
 		_, err = a.db.Exec(r.Context(), `DELETE FROM team_rechte WHERE repo=$1::uuid AND team::text=$2`, repo.ID, r.FormValue("team"))
 	}
 	if err != nil {
-		zurueck(w, r, hier, "Nicht gespeichert")
+		web.Zurueck(w, r, hier, "Nicht gespeichert")
 		return
 	}
-	zurueck(w, r, hier, "Gespeichert")
+	web.Zurueck(w, r, hier, "Gespeichert")
 }

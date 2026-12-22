@@ -10,6 +10,9 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/Dschonas04/baukasten/web"
+	"github.com/jackc/pgx/v5"
 )
 
 type Release struct {
@@ -30,20 +33,13 @@ func (a *App) releases(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Tags nicht lesbar", 500)
 		return
 	}
-	rows, err := a.db.Query(r.Context(), `SELECT tag, titel, text FROM releases WHERE repo=$1::uuid`, repo.ID)
+	notiz := map[string][2]string{}
+	var tag, titel, text string
+	rows, _ := a.db.Query(r.Context(), `SELECT tag, titel, text FROM releases WHERE repo=$1::uuid`, repo.ID)
+	_, err = pgx.ForEachRow(rows, []any{&tag, &titel, &text}, func() error { notiz[tag] = [2]string{titel, text}; return nil })
 	if err != nil {
 		http.Error(w, err.Error(), 500)
 		return
-	}
-	defer rows.Close()
-	notiz := map[string][2]string{}
-	for rows.Next() {
-		var tag, titel, text string
-		if err := rows.Scan(&tag, &titel, &text); err != nil {
-			http.Error(w, err.Error(), 500)
-			return
-		}
-		notiz[tag] = [2]string{titel, text}
 	}
 	var l []Release
 	for _, z := range strings.Split(strings.TrimSpace(string(aus)), "\n") {
@@ -68,7 +64,7 @@ func (a *App) releases(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *App) releaseSpeichern(w http.ResponseWriter, r *http.Request) {
-	if !pruefeFormular(w, r) {
+	if !web.PruefeFormular(w, r) {
 		return
 	}
 	repo, ich, recht, ok := a.zugang(w, r)
@@ -82,22 +78,22 @@ func (a *App) releaseSpeichern(w http.ResponseWriter, r *http.Request) {
 	hier := "/" + repo.Voll() + "/releases"
 	p, tag := a.pfad(repo.Besitzer, repo.Name), strings.TrimSpace(r.FormValue("tag"))
 	if !sichererRef(tag) {
-		zurueck(w, r, hier, "Tagname ungültig")
+		web.Zurueck(w, r, hier, "Tagname ungültig")
 		return
 	}
 	if _, err := gitAus(r.Context(), p, "check-ref-format", "refs/tags/"+tag); err != nil {
-		zurueck(w, r, hier, "Tagname ungültig")
+		web.Zurueck(w, r, hier, "Tagname ungültig")
 		return
 	}
 	if _, err := exaktesRef(r.Context(), p, "refs/tags/"+tag); err != nil {
 		sha, err := zweigStand(r.Context(), p, r.FormValue("zweig"))
 		if err != nil {
-			zurueck(w, r, hier, "Diesen Zweig gibt es nicht")
+			web.Zurueck(w, r, hier, "Diesen Zweig gibt es nicht")
 			return
 		}
 		// Leerer alter Wert: nie einen vorhandenen Tag verschieben.
 		if _, err := gitAus(r.Context(), p, "update-ref", "refs/tags/"+tag, sha, ""); err != nil {
-			zurueck(w, r, hier, "Tag nicht angelegt")
+			web.Zurueck(w, r, hier, "Tag nicht angelegt")
 			return
 		}
 	}
@@ -107,11 +103,11 @@ func (a *App) releaseSpeichern(w http.ResponseWriter, r *http.Request) {
 	}
 	if _, err := a.db.Exec(r.Context(), `INSERT INTO releases (repo, tag, titel, text) VALUES ($1::uuid, $2, $3, $4)
 		ON CONFLICT (repo, tag) DO UPDATE SET titel=$3, text=$4`, repo.ID, tag, titel, strings.TrimSpace(r.FormValue("text"))); err != nil {
-		zurueck(w, r, hier, "Nicht gespeichert")
+		web.Zurueck(w, r, hier, "Nicht gespeichert")
 		return
 	}
 	a.melden(repo, "release", ich.Name, map[string]any{"tag": tag})
-	zurueck(w, r, hier, "Release gespeichert")
+	web.Zurueck(w, r, hier, "Release gespeichert")
 }
 
 // archiv streamt einen Tag als tar.gz.

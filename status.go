@@ -9,6 +9,9 @@ import (
 	"strings"
 	"time"
 	"unicode/utf8"
+
+	"github.com/Dschonas04/baukasten/web"
+	"github.com/jackc/pgx/v5"
 )
 
 // CI meldet mit Benutzername und Token, wie git. Eine Sitzung gilt hier nicht.
@@ -43,26 +46,21 @@ func (p Pruefung) Wort() string {
 
 func (a *App) pruefungen(ctx context.Context, repo string, shas ...string) map[string][]Pruefung {
 	m := map[string][]Pruefung{}
-	rows, err := a.db.Query(ctx, `SELECT sha, name, zustand, adresse, text, zeit FROM commit_status
+	var p Pruefung
+	rows, _ := a.db.Query(ctx, `SELECT sha, name, zustand, adresse, text, zeit FROM commit_status
 		WHERE repo=$1::uuid AND sha = ANY($2::text[]) ORDER BY name`, repo, shas)
+	_, err := pgx.ForEachRow(rows, []any{&p.SHA, &p.Name, &p.Zustand, &p.Adresse, &p.Text, &p.Zeit}, func() error {
+		m[p.SHA] = append(m[p.SHA], p)
+		return nil
+	})
 	if err != nil {
 		log.Printf("Commit-Status: %v", err)
-		return m
-	}
-	defer rows.Close()
-	for rows.Next() {
-		var p Pruefung
-		if err := rows.Scan(&p.SHA, &p.Name, &p.Zustand, &p.Adresse, &p.Text, &p.Zeit); err != nil {
-			log.Printf("Commit-Status: %v", err)
-			return m
-		}
-		m[p.SHA] = append(m[p.SHA], p)
 	}
 	return m
 }
 
 func (a *App) statusMelden(w http.ResponseWriter, r *http.Request, besitzer, name, sha string) {
-	fehler := func(code int, text string) { alsJSON(w, code, map[string]string{"fehler": text}) }
+	fehler := func(code int, text string) { web.AlsJSON(w, code, map[string]string{"fehler": text}) }
 	if r.Method != http.MethodPost {
 		fehler(http.StatusMethodNotAllowed, "nur POST")
 		return
@@ -125,5 +123,5 @@ func (a *App) statusMelden(w http.ResponseWriter, r *http.Request, besitzer, nam
 		fehler(http.StatusInternalServerError, "nicht gespeichert")
 		return
 	}
-	alsJSON(w, http.StatusOK, map[string]bool{"ok": true})
+	web.AlsJSON(w, http.StatusOK, map[string]bool{"ok": true})
 }

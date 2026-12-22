@@ -7,6 +7,9 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/Dschonas04/baukasten/web"
+	"github.com/jackc/pgx/v5"
 )
 
 type Issue struct {
@@ -40,23 +43,18 @@ func (a *App) issues(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	offen := r.URL.Query().Get("zu") != "ja"
-	rows, err := a.db.Query(r.Context(), `SELECT i.id::text, i.nummer, i.titel, COALESCE(k.name, ''), i.offen, i.erstellt, i.geaendert,
+	rows, _ := a.db.Query(r.Context(), `SELECT i.id::text, i.nummer, i.titel, COALESCE(k.name, ''), i.offen, i.erstellt, i.geaendert,
 		(SELECT count(*) FROM kommentare c WHERE c.issue = i.id), i.labels, i.meilenstein
 		FROM issues i LEFT JOIN konten k ON k.id = i.verfasser WHERE i.repo=$1::uuid AND i.offen=$2 AND ($3 = '' OR $3 = ANY(i.labels)) AND ($4 = '' OR i.meilenstein = $4)
 		ORDER BY i.nummer DESC`, repo.ID, offen, r.URL.Query().Get("label"), r.URL.Query().Get("meilenstein"))
+	l, err := pgx.CollectRows(rows, func(z pgx.CollectableRow) (i Issue, err error) {
+		err = z.Scan(&i.ID, &i.Nummer, &i.Titel, &i.Verfasser, &i.Offen, &i.Erstellt, &i.Geaendert, &i.Kommentare, &i.Labels, &i.Meilenstein)
+		return i, err
+	})
 	if err != nil {
 		http.Error(w, err.Error(), 500)
 		return
 	}
-	defer rows.Close()
-	var l []Issue
-	for rows.Next() {
-		var i Issue
-		if rows.Scan(&i.ID, &i.Nummer, &i.Titel, &i.Verfasser, &i.Offen, &i.Erstellt, &i.Geaendert, &i.Kommentare, &i.Labels, &i.Meilenstein) == nil {
-			l = append(l, i)
-		}
-	}
-	rows.Close()
 	ms, err := a.meilensteine(r.Context(), repo.ID)
 	if err != nil {
 		http.Error(w, err.Error(), 500)
@@ -67,7 +65,7 @@ func (a *App) issues(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *App) issueAnlegen(w http.ResponseWriter, r *http.Request) {
-	if !pruefeFormular(w, r) {
+	if !web.PruefeFormular(w, r) {
 		return
 	}
 	repo, ich, _, ok := a.zugang(w, r)
@@ -76,7 +74,7 @@ func (a *App) issueAnlegen(w http.ResponseWriter, r *http.Request) {
 	}
 	titel := strings.TrimSpace(r.FormValue("titel"))
 	if titel == "" {
-		zurueck(w, r, "/"+repo.Voll()+"/issues", "Titel fehlt")
+		web.Zurueck(w, r, "/"+repo.Voll()+"/issues", "Titel fehlt")
 		return
 	}
 	var id string
@@ -85,13 +83,13 @@ func (a *App) issueAnlegen(w http.ResponseWriter, r *http.Request) {
 		VALUES ($1::uuid, (SELECT COALESCE(max(nummer), 0) + 1 FROM issues WHERE repo = $1::uuid), $2, $3::uuid)
 		RETURNING id::text, nummer`, repo.ID, titel, ich.ID).Scan(&id, &nr)
 	if err != nil {
-		zurueck(w, r, "/"+repo.Voll()+"/issues", "Fehler: "+err.Error())
+		web.Zurueck(w, r, "/"+repo.Voll()+"/issues", "Fehler: "+err.Error())
 		return
 	}
 	if t := strings.TrimSpace(r.FormValue("text")); t != "" {
 		a.db.Exec(r.Context(), `INSERT INTO kommentare (issue, verfasser, text) VALUES ($1::uuid, $2::uuid, $3)`, id, ich.ID, t)
 	}
-	zurueck(w, r, "/"+repo.Voll()+"/issues/"+strconv.Itoa(nr), "Issue angelegt")
+	web.Zurueck(w, r, "/"+repo.Voll()+"/issues/"+strconv.Itoa(nr), "Issue angelegt")
 }
 
 func (a *App) issueLaden(r *http.Request, repo Repo) (Issue, error) {
@@ -112,28 +110,24 @@ func (a *App) issue(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	rows, err := a.db.Query(r.Context(), `SELECT COALESCE(k.name, ''), c.text, c.erstellt FROM kommentare c
+	rows, _ := a.db.Query(r.Context(), `SELECT COALESCE(k.name, ''), c.text, c.erstellt FROM kommentare c
 		LEFT JOIN konten k ON k.id = c.verfasser WHERE c.issue=$1::uuid ORDER BY c.id`, i.ID)
+	l, err := pgx.CollectRows(rows, func(z pgx.CollectableRow) (k Kommentar, err error) {
+		var text string
+		err = z.Scan(&k.Verfasser, &text, &k.Erstellt)
+		k.HTML = mdSicher(text)
+		return k, err
+	})
 	if err != nil {
 		http.Error(w, err.Error(), 500)
 		return
-	}
-	defer rows.Close()
-	var l []Kommentar
-	for rows.Next() {
-		var k Kommentar
-		var t string
-		if rows.Scan(&k.Verfasser, &t, &k.Erstellt) == nil {
-			k.HTML = mdSicher(t)
-			l = append(l, k)
-		}
 	}
 	a.v.zeigen(w, r, "issue", a.daten(r, i.Titel+" · "+repo.Voll(), "", map[string]any{
 		"A": a.ansicht(r, repo, recht, "", ""), "I": i, "Kommentare": l}))
 }
 
 func (a *App) issueKommentar(w http.ResponseWriter, r *http.Request) {
-	if !pruefeFormular(w, r) {
+	if !web.PruefeFormular(w, r) {
 		return
 	}
 	repo, ich, recht, ok := a.zugang(w, r)
@@ -154,5 +148,5 @@ func (a *App) issueKommentar(w http.ResponseWriter, r *http.Request) {
 		a.db.Exec(r.Context(), `UPDATE issues SET offen=$2 WHERE id::text=$1`, i.ID, z == "offen")
 	}
 	a.db.Exec(r.Context(), `UPDATE issues SET geaendert=now() WHERE id::text=$1`, i.ID)
-	zurueck(w, r, ziel, "")
+	web.Zurueck(w, r, ziel, "")
 }

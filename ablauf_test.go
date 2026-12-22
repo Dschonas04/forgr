@@ -17,6 +17,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Dschonas04/baukasten/sso"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -40,9 +41,9 @@ func TestAblaufMitGit(t *testing.T) {
 		t.Fatal(err)
 	}
 	a := &App{db: db, v: ladeVorlagen(), repos: t.TempDir(),
-		sso: NeuesSSO("Forgr", filepath.Join(t.TempDir(), "sso.json"), "FORGR_TEST_SSO_AUS")}
+		sso: sso.NeuesSSO("Forgr", filepath.Join(t.TempDir(), "sso.json"), "FORGR_TEST_SSO_AUS")}
 	a.sso.Durchlass = func(r *http.Request) bool { return gitPfad.MatchString(r.URL.Path) }
-	k := ssoKonto{Name: "anna", Hash: ssoPasswortHash("nur-fuer-den-test")}
+	k := sso.Konto{Name: "anna", Hash: sso.PasswortHash("nur-fuer-den-test")}
 	a.sso.TestKontoDazu(k)
 	rec := httptest.NewRecorder()
 	a.sso.LokalAnmelden(rec, httptest.NewRequest("POST", "/", nil), k)
@@ -414,7 +415,7 @@ func TestAblaufMitGit(t *testing.T) {
 	if _, err := db.Exec(ctx, `UPDATE repos SET privat=false WHERE name='probe'`); err != nil {
 		t.Fatal(err)
 	}
-	vera := ssoKonto{Name: "vera", Hash: ssoPasswortHash("nur-fuer-den-test")}
+	vera := sso.Konto{Name: "vera", Hash: sso.PasswortHash("nur-fuer-den-test")}
 	a.sso.TestKontoDazu(vera)
 	veraRec := httptest.NewRecorder()
 	a.sso.LokalAnmelden(veraRec, httptest.NewRequest("POST", "/", nil), vera)

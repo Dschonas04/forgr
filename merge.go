@@ -12,6 +12,9 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/Dschonas04/baukasten/web"
+	"github.com/jackc/pgx/v5"
 )
 
 type MR struct {
@@ -81,20 +84,11 @@ func (a *App) mrListe(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	offen := r.URL.Query().Get("zu") != "ja"
-	rows, err := a.db.Query(r.Context(), "SELECT "+mrSpalten+" WHERE m.repo=$1::uuid AND (m.zustand='offen') = $2 ORDER BY m.nummer DESC", repo.ID, offen)
+	rows, _ := a.db.Query(r.Context(), "SELECT "+mrSpalten+" WHERE m.repo=$1::uuid AND (m.zustand='offen') = $2 ORDER BY m.nummer DESC", repo.ID, offen)
+	l, err := pgx.CollectRows(rows, func(z pgx.CollectableRow) (MR, error) { return scanMR(z) })
 	if err != nil {
 		http.Error(w, err.Error(), 500)
 		return
-	}
-	defer rows.Close()
-	var l []MR
-	for rows.Next() {
-		m, err := scanMR(rows)
-		if err != nil {
-			http.Error(w, err.Error(), 500)
-			return
-		}
-		l = append(l, m)
 	}
 	v := a.ansicht(r, repo, recht, "", "")
 	a.v.zeigen(w, r, "mrs", a.daten(r, "Merge-Requests · "+repo.Voll(), "", map[string]any{
@@ -103,7 +97,7 @@ func (a *App) mrListe(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *App) mrAnlegen(w http.ResponseWriter, r *http.Request) {
-	if !pruefeFormular(w, r) {
+	if !web.PruefeFormular(w, r) {
 		return
 	}
 	repo, ich, recht, ok := a.zugang(w, r)
@@ -123,17 +117,17 @@ func (a *App) mrAnlegen(w http.ResponseWriter, r *http.Request) {
 	qs, err1 := zweigStand(r.Context(), p, quelle)
 	zs, err2 := zweigStand(r.Context(), p, ziel)
 	if err1 != nil || err2 != nil || quelle == ziel || qs == zs {
-		zurueck(w, r, hier, "Quelle und Ziel müssen zwei Zweige mit verschiedenem Stand sein")
+		web.Zurueck(w, r, hier, "Quelle und Ziel müssen zwei Zweige mit verschiedenem Stand sein")
 		return
 	}
 	var nr int
 	if err := a.db.QueryRow(r.Context(), `INSERT INTO mrs (repo, nummer, titel, text, quelle, ziel, verfasser)
 		VALUES ($1::uuid, (SELECT COALESCE(max(nummer), 0) + 1 FROM mrs WHERE repo = $1::uuid), $2, $3, $4, $5, $6::uuid)
 		RETURNING nummer`, repo.ID, titel, strings.TrimSpace(r.FormValue("text")), quelle, ziel, ich.ID).Scan(&nr); err != nil {
-		zurueck(w, r, hier, "Nicht angelegt, bitte noch einmal")
+		web.Zurueck(w, r, hier, "Nicht angelegt, bitte noch einmal")
 		return
 	}
-	zurueck(w, r, hier+"/"+strconv.Itoa(nr), "Merge-Request angelegt")
+	web.Zurueck(w, r, hier+"/"+strconv.Itoa(nr), "Merge-Request angelegt")
 }
 
 func (a *App) mrZeigen(w http.ResponseWriter, r *http.Request) {
@@ -238,7 +232,7 @@ func (a *App) mrZeigen(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *App) mrBeitrag(w http.ResponseWriter, r *http.Request) {
-	if !pruefeFormular(w, r) {
+	if !web.PruefeFormular(w, r) {
 		return
 	}
 	repo, ich, recht, ok := a.zugang(w, r)
@@ -252,7 +246,7 @@ func (a *App) mrBeitrag(w http.ResponseWriter, r *http.Request) {
 	}
 	hier := "/" + repo.Voll() + "/mr/" + strconv.Itoa(m.Nummer)
 	if u := r.FormValue("art"); (u == "zustimmung" || u == "aenderung") && (!m.Offen() || r.FormValue("zustand") != "") {
-		zurueck(w, r, hier, "Ein Urteil gibt es nur am offenen Merge-Request")
+		web.Zurueck(w, r, hier, "Ein Urteil gibt es nur am offenen Merge-Request")
 		return
 	}
 	if z := r.FormValue("zustand"); z != "" {
@@ -265,11 +259,11 @@ func (a *App) mrBeitrag(w http.ResponseWriter, r *http.Request) {
 			neu, vorher = "offen", "geschlossen"
 		}
 		if _, err := a.db.Exec(r.Context(), `UPDATE mrs SET zustand=$2, geaendert=now() WHERE id::text=$1 AND zustand=$3`, m.ID, neu, vorher); err != nil {
-			zurueck(w, r, hier, "Nicht gespeichert")
+			web.Zurueck(w, r, hier, "Nicht gespeichert")
 			return
 		}
 		if m, err = a.mrLaden(r, repo); err != nil {
-			zurueck(w, r, hier, "Nicht gespeichert")
+			web.Zurueck(w, r, hier, "Nicht gespeichert")
 			return
 		}
 	}
@@ -282,7 +276,7 @@ func (a *App) mrBeitrag(w http.ResponseWriter, r *http.Request) {
 		}
 	default:
 		if art = "kommentar"; text == "" {
-			zurueck(w, r, hier, "")
+			web.Zurueck(w, r, hier, "")
 			return
 		}
 	}
@@ -291,7 +285,7 @@ func (a *App) mrBeitrag(w http.ResponseWriter, r *http.Request) {
 	if sha == "" {
 		jetzt, err := zweigStand(r.Context(), a.pfad(repo.Besitzer, repo.Name), m.Quelle)
 		if m.Offen() && (err != nil || jetzt != r.FormValue("sha")) {
-			zurueck(w, r, hier, "Der Zweig hat sich geändert, bitte noch einmal ansehen")
+			web.Zurueck(w, r, hier, "Der Zweig hat sich geändert, bitte noch einmal ansehen")
 			return
 		}
 		sha = jetzt
@@ -300,7 +294,7 @@ func (a *App) mrBeitrag(w http.ResponseWriter, r *http.Request) {
 	if datei != "" {
 		n, err := strconv.ParseInt(r.FormValue("zeile"), 10, 32)
 		if err != nil || n < 1 || !sichererPfad(datei) {
-			zurueck(w, r, hier, "Diese Zeile gibt es nicht")
+			web.Zurueck(w, r, hier, "Diese Zeile gibt es nicht")
 			return
 		}
 		zeile = int(n)
@@ -309,10 +303,10 @@ func (a *App) mrBeitrag(w http.ResponseWriter, r *http.Request) {
 		SELECT $1::uuid, $2::uuid, $3::text, $4::text, $5::text, $6::int, $7::text
 		WHERE $3::text = 'kommentar' OR EXISTS (SELECT 1 FROM mrs WHERE id=$1::uuid AND zustand='offen')`,
 		m.ID, ich.ID, art, text, datei, zeile, sha); err != nil || e.RowsAffected() == 0 {
-		zurueck(w, r, hier, "Nicht gespeichert")
+		web.Zurueck(w, r, hier, "Nicht gespeichert")
 		return
 	}
-	zurueck(w, r, hier, "Gespeichert")
+	web.Zurueck(w, r, hier, "Gespeichert")
 }
 
 // mergeBaum rechnet den Merge ohne Arbeitsverzeichnis. Ein Fehler heißt
@@ -337,7 +331,7 @@ func gitName(s string) string {
 }
 
 func (a *App) mrZusammenfuehren(w http.ResponseWriter, r *http.Request) {
-	if !pruefeFormular(w, r) {
+	if !web.PruefeFormular(w, r) {
 		return
 	}
 	repo, ich, recht, ok := a.zugang(w, r)
@@ -355,7 +349,7 @@ func (a *App) mrZusammenfuehren(w http.ResponseWriter, r *http.Request) {
 	}
 	hier := "/" + repo.Voll() + "/mr/" + strconv.Itoa(m.Nummer)
 	if !m.Offen() {
-		zurueck(w, r, hier, "Der Merge-Request ist nicht offen")
+		web.Zurueck(w, r, hier, "Der Merge-Request ist nicht offen")
 		return
 	}
 	// Was begonnen ist, läuft zu Ende, auch wenn der Browser geht.
@@ -365,12 +359,12 @@ func (a *App) mrZusammenfuehren(w http.ResponseWriter, r *http.Request) {
 	qs, err1 := zweigStand(ctx, p, m.Quelle)
 	zs, err2 := zweigStand(ctx, p, m.Ziel)
 	if err1 != nil || err2 != nil || qs != r.FormValue("sha") || zs != r.FormValue("ziel_sha") {
-		zurueck(w, r, hier, "Der Zweig hat sich geändert, bitte noch einmal ansehen")
+		web.Zurueck(w, r, hier, "Der Zweig hat sich geändert, bitte noch einmal ansehen")
 		return
 	}
 	baum, err := mergeBaum(ctx, p, zs, qs)
 	if err != nil {
-		zurueck(w, r, hier, "Das geht nicht ohne Konflikte, bitte lokal auflösen")
+		web.Zurueck(w, r, hier, "Das geht nicht ohne Konflikte, bitte lokal auflösen")
 		return
 	}
 	name := gitName(ich.Anzeige)
@@ -390,24 +384,24 @@ func (a *App) mrZusammenfuehren(w http.ResponseWriter, r *http.Request) {
 	aus, err := cmd.Output()
 	if err != nil {
 		log.Printf("merge %s !%d: %v", repo.Voll(), m.Nummer, err)
-		zurueck(w, r, hier, "git konnte den Commit nicht schreiben")
+		web.Zurueck(w, r, hier, "git konnte den Commit nicht schreiben")
 		return
 	}
 	neu := strings.TrimSpace(string(aus))
 	// Nur, wenn das Ziel noch dort steht, wo gerechnet wurde.
 	if _, err := gitAus(ctx, p, "update-ref", "refs/heads/"+m.Ziel, neu, zs); err != nil {
-		zurueck(w, r, hier, "Das Ziel hat sich geändert, bitte noch einmal")
+		web.Zurueck(w, r, hier, "Das Ziel hat sich geändert, bitte noch einmal")
 		return
 	}
 	if _, err := a.db.Exec(ctx, `UPDATE mrs SET zustand='zusammengefuehrt', quelle_sha=$2, ziel_sha=$3, merge_sha=$4, geaendert=now() WHERE id::text=$1`,
 		m.ID, qs, zs, neu); err != nil {
 		log.Printf("merge %s !%d vermerken: %v", repo.Voll(), m.Nummer, err)
-		zurueck(w, r, hier, "Zusammengeführt, aber nicht vermerkt")
+		web.Zurueck(w, r, hier, "Zusammengeführt, aber nicht vermerkt")
 		return
 	}
 	if _, err := a.db.Exec(ctx, `UPDATE repos SET geaendert=now() WHERE id::text=$1`, repo.ID); err != nil {
 		log.Printf("merge %s: %v", repo.Voll(), err)
 	}
 	a.melden(repo, "merge", ich.Name, map[string]any{"nummer": m.Nummer, "ziel": m.Ziel, "vorher": zs, "nachher": neu})
-	zurueck(w, r, hier, "Zusammengeführt")
+	web.Zurueck(w, r, hier, "Zusammengeführt")
 }

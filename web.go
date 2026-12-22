@@ -16,6 +16,8 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/Dschonas04/baukasten/web"
+	"github.com/jackc/pgx/v5"
 	"github.com/yuin/goldmark"
 	"github.com/yuin/goldmark/extension"
 )
@@ -105,22 +107,18 @@ func (a *App) start(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), 500)
 		return
 	}
-	rows, err := a.db.Query(r.Context(), "SELECT "+repoSpalten+` FROM repos r JOIN konten k ON k.id = r.besitzer
+	rows, _ := a.db.Query(r.Context(), "SELECT "+repoSpalten+` FROM repos r JOIN konten k ON k.id = r.besitzer
 		WHERE r.besitzer = $1::uuid OR NOT r.privat OR EXISTS (SELECT 1 FROM rechte x WHERE x.repo = r.id AND x.konto = $1::uuid)
 			OR EXISTS (SELECT 1 FROM team_rechte tr JOIN teams t ON t.id = tr.team JOIN team_mitglieder m ON m.team = t.id
 				WHERE tr.repo = r.id AND m.konto = $1::uuid AND t.besitzer = r.besitzer)
 		ORDER BY r.geaendert DESC`, ich.ID)
+	l, err := pgx.CollectRows(rows, func(z pgx.CollectableRow) (x Repo, err error) {
+		err = z.Scan(&x.ID, &x.Besitzer, &x.BesitzerID, &x.Name, &x.Beschreibung, &x.Privat, &x.Erstellt, &x.Geaendert)
+		return x, err
+	})
 	if err != nil {
 		http.Error(w, err.Error(), 500)
 		return
-	}
-	defer rows.Close()
-	var l []Repo
-	for rows.Next() {
-		var x Repo
-		if rows.Scan(&x.ID, &x.Besitzer, &x.BesitzerID, &x.Name, &x.Beschreibung, &x.Privat, &x.Erstellt, &x.Geaendert) == nil {
-			l = append(l, x)
-		}
 	}
 	a.v.zeigen(w, r, "start", a.daten(r, "Repositories", "start", map[string]any{"Repos": l, "Ich": ich}))
 }
@@ -131,7 +129,7 @@ func (a *App) neuFormular(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *App) neuAnlegen(w http.ResponseWriter, r *http.Request) {
-	if !pruefeFormular(w, r) {
+	if !web.PruefeFormular(w, r) {
 		return
 	}
 	ich, err := a.ich(r)
@@ -145,25 +143,25 @@ func (a *App) neuAnlegen(w http.ResponseWriter, r *http.Request) {
 		name = strings.TrimSuffix(path.Base(quelle), ".git")
 	}
 	if !gueltigerName(name) {
-		zurueck(w, r, "/neu", "Name ungültig: Buchstaben, Ziffern, Punkt, Strich, Unterstrich")
+		web.Zurueck(w, r, "/neu", "Name ungültig: Buchstaben, Ziffern, Punkt, Strich, Unterstrich")
 		return
 	}
 	if quelle != "" {
 		u, err := url.Parse(quelle)
 		if err != nil || u.Scheme != "https" || u.Host == "" || u.User != nil {
-			zurueck(w, r, "/neu", "Importieren geht nur von einer https-Adresse ohne Zugangsdaten")
+			web.Zurueck(w, r, "/neu", "Importieren geht nur von einer https-Adresse ohne Zugangsdaten")
 			return
 		}
 	}
 	ziel := a.pfad(ich.Name, name)
 	if _, err := os.Stat(ziel); err == nil {
-		zurueck(w, r, "/neu", "Das Repository gibt es schon")
+		web.Zurueck(w, r, "/neu", "Das Repository gibt es schon")
 		return
 	}
 	var id string
 	if err := a.db.QueryRow(r.Context(), `INSERT INTO repos (besitzer, name, beschreibung, privat) VALUES ($1::uuid, $2, $3, $4) RETURNING id::text`,
 		ich.ID, name, strings.TrimSpace(r.FormValue("beschreibung")), r.FormValue("oeffentlich") != "ja").Scan(&id); err != nil {
-		zurueck(w, r, "/neu", "Das Repository gibt es schon")
+		web.Zurueck(w, r, "/neu", "Das Repository gibt es schon")
 		return
 	}
 	os.MkdirAll(filepath.Dir(ziel), 0o750)
@@ -182,11 +180,11 @@ func (a *App) neuAnlegen(w http.ResponseWriter, r *http.Request) {
 	if aus, err := befehl.CombinedOutput(); err != nil {
 		a.db.Exec(r.Context(), `DELETE FROM repos WHERE id::text=$1`, id)
 		os.RemoveAll(ziel)
-		zurueck(w, r, "/neu", "git: "+kurz(string(aus)))
+		web.Zurueck(w, r, "/neu", "git: "+kurz(string(aus)))
 		return
 	}
 	gitAus(r.Context(), ziel, "config", "http.receivepack", "true")
-	zurueck(w, r, "/"+ich.Name+"/"+name, "Repository angelegt")
+	web.Zurueck(w, r, "/"+ich.Name+"/"+name, "Repository angelegt")
 }
 
 func kurz(s string) string {
@@ -462,7 +460,7 @@ func (a *App) einstellungen(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *App) besitzerFormular(w http.ResponseWriter, r *http.Request) (Repo, bool) {
-	if !pruefeFormular(w, r) {
+	if !web.PruefeFormular(w, r) {
 		return Repo{}, false
 	}
 	repo, ich, _, ok := a.zugang(w, r)
@@ -477,7 +475,7 @@ func (a *App) besitzerFormular(w http.ResponseWriter, r *http.Request) (Repo, bo
 }
 
 func (a *App) verwalterFormular(w http.ResponseWriter, r *http.Request) (Repo, Konto, bool) {
-	if !pruefeFormular(w, r) {
+	if !web.PruefeFormular(w, r) {
 		return Repo{}, Konto{}, false
 	}
 	repo, ich, _, ok := a.zugang(w, r)
@@ -500,10 +498,10 @@ func (a *App) einstellungenSpeichern(w http.ResponseWriter, r *http.Request) {
 	// wie sie in der Datenbank steht, nicht wie sie eben gelesen wurde.
 	if _, err := a.db.Exec(r.Context(), `UPDATE repos SET beschreibung=$2, privat = CASE WHEN $3 THEN $4 ELSE privat END WHERE id::text=$1`,
 		repo.ID, strings.TrimSpace(r.FormValue("beschreibung")), ich.ID == repo.BesitzerID, r.FormValue("oeffentlich") != "ja"); err != nil {
-		zurueck(w, r, "/"+repo.Voll()+"/einstellungen", "Nicht gespeichert")
+		web.Zurueck(w, r, "/"+repo.Voll()+"/einstellungen", "Nicht gespeichert")
 		return
 	}
-	zurueck(w, r, "/"+repo.Voll()+"/einstellungen", "Gespeichert")
+	web.Zurueck(w, r, "/"+repo.Voll()+"/einstellungen", "Gespeichert")
 }
 
 func (a *App) mitgliedSetzen(w http.ResponseWriter, r *http.Request) {
@@ -514,7 +512,7 @@ func (a *App) mitgliedSetzen(w http.ResponseWriter, r *http.Request) {
 	ziel := "/" + repo.Voll() + "/einstellungen"
 	k, err := a.kontoNamens(r.Context(), strings.TrimSpace(r.FormValue("name")))
 	if err != nil {
-		zurueck(w, r, ziel, "Dieses Konto gibt es nicht. Es entsteht bei der ersten Anmeldung.")
+		web.Zurueck(w, r, ziel, "Dieses Konto gibt es nicht. Es entsteht bei der ersten Anmeldung.")
 		return
 	}
 	besitzer, recht := ich.ID == repo.BesitzerID, r.FormValue("recht")
@@ -534,7 +532,7 @@ func (a *App) mitgliedSetzen(w http.ResponseWriter, r *http.Request) {
 	if e, err := a.db.Exec(r.Context(), q, args...); err != nil || e.RowsAffected() == 0 {
 		meldung = "Nicht geändert"
 	}
-	zurueck(w, r, ziel, meldung)
+	web.Zurueck(w, r, ziel, meldung)
 }
 
 func (a *App) repoLoeschen(w http.ResponseWriter, r *http.Request) {
@@ -543,10 +541,10 @@ func (a *App) repoLoeschen(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if r.FormValue("bestaetigung") != repo.Name {
-		zurueck(w, r, "/"+repo.Voll()+"/einstellungen", "Zum Löschen den Namen des Repositorys eintippen")
+		web.Zurueck(w, r, "/"+repo.Voll()+"/einstellungen", "Zum Löschen den Namen des Repositorys eintippen")
 		return
 	}
 	a.db.Exec(r.Context(), `DELETE FROM repos WHERE id::text=$1`, repo.ID)
 	os.RemoveAll(a.pfad(repo.Besitzer, repo.Name))
-	zurueck(w, r, "/", repo.Voll()+" gelöscht")
+	web.Zurueck(w, r, "/", repo.Voll()+" gelöscht")
 }

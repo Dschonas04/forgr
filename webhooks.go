@@ -14,6 +14,8 @@ import (
 	"slices"
 	"strings"
 	"time"
+
+	"github.com/Dschonas04/baukasten/web"
 )
 
 // Webhooks gehen nur an Hosts aus FORGR_WEBHOOK_ZIELE. Sonst ließe, wer ein
@@ -175,15 +177,15 @@ func (a *App) webhookAendern(w http.ResponseWriter, r *http.Request) {
 	} else {
 		z := strings.TrimSpace(r.FormValue("adresse"))
 		if !a.hooks.erlaubt(z) {
-			zurueck(w, r, hier, "Dieses Ziel ist nicht freigegeben (FORGR_WEBHOOK_ZIELE)")
+			web.Zurueck(w, r, hier, "Dieses Ziel ist nicht freigegeben (FORGR_WEBHOOK_ZIELE)")
 			return
 		}
 		_, err = a.db.Exec(r.Context(), `INSERT INTO webhooks (repo, adresse)
 			SELECT $1::uuid, $2 WHERE (SELECT count(*) FROM webhooks WHERE repo=$1::uuid) < 10`, repo.ID, z)
 	}
 	if err != nil {
-		zurueck(w, r, hier, "Nicht gespeichert")
+		web.Zurueck(w, r, hier, "Nicht gespeichert")
 		return
 	}
-	zurueck(w, r, hier, "Gespeichert")
+	web.Zurueck(w, r, hier, "Gespeichert")
 }
