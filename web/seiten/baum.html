@@ -24,7 +24,7 @@ git push -u origin main</pre>
   {{if $a.Pfad}}<tr class="zeile"><td colspan="2"><a href="/{{$a.R.Voll}}/baum/{{$a.Ref}}/{{$a.Eltern}}">..</a></td></tr>{{end}}
   {{range $a.Eintraege}}
   <tr class="zeile">
-    <td>{{if eq .Art "tree"}}<a href="/{{$a.R.Voll}}/baum/{{$a.Ref}}/{{.Pfad}}"><strong>{{.Name}}/</strong></a>{{else if eq .Art "commit"}}<span class="muted">↳ {{.Name}} (Submodul)</span>{{else}}<a href="/{{$a.R.Voll}}/datei/{{$a.Ref}}/{{.Pfad}}">{{.Name}}</a>{{end}}</td>
+    <td>{{if eq .Art "tree"}}<a href="/{{$a.R.Voll}}/baum/{{$a.Ref}}/{{.Pfad}}">{{symbol "folder"}} <strong>{{.Name}}</strong></a>{{else if eq .Art "commit"}}<span class="muted">↳ {{.Name}} (Submodul)</span>{{else}}<a href="/{{$a.R.Voll}}/datei/{{$a.Ref}}/{{.Pfad}}">{{symbol "file"}} {{.Name}}</a>{{end}}</td>
     <td class="muted klein" style="text-align:right">{{if eq .Art "blob"}}{{groesse .Groesse}}{{end}}</td>
   </tr>
   {{end}}
