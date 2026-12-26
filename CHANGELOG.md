@@ -2,7 +2,7 @@
 
 ## 0.2.0
 
-- Neues Aussehen mit dem Designsystem aus dem Baukasten 0.14.0. Labels, Prüfungen und Zustände sind normaler Text mit einem kleinen Zeichen davor, ohne farbige Schrift und Blasen.
+- Neues Aussehen mit dem Designsystem aus dem Baukasten 0.14.1. Labels, Prüfungen und Zustände sind normaler Text mit einem kleinen Zeichen davor, ohne farbige Schrift und Blasen.
 - Im Repository ist der gewählte Reiter markiert. Einstellungen, Gruppen und Zugriffstoken stehen in Karten mit beschrifteten Feldern.
 - Issues zeigen Labels, Meilenstein und Kommentare in eigenen Spalten. Labels und Meilenstein ändert man rechts neben dem Gespräch.
 - Vor dem Löschen einer Gruppe oder eines Tokens fragt ein Dialog der Seite statt des Browsers.

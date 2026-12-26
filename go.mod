@@ -3,7 +3,7 @@ module forgr
 go 1.27.5
 
 require (
-	github.com/Dschonas04/baukasten v0.14.0
+	github.com/Dschonas04/baukasten v0.14.1
 	github.com/jackc/pgx/v5 v5.13.0
 	github.com/yuin/goldmark v1.8.7
 )
