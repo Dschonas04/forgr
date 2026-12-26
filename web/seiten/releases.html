@@ -1,25 +1,27 @@
 {{define "inhalt"}}{{$a := .D.A}}
-{{template "repokopf" $a}}
+{{$neu := and (eq $a.Recht "schreiben") $a.Zweige}}
+{{template "repokopf" (reiter $a "releases")}}
+{{if and $neu .D.Liste}}<div class="leiste rechtsbuendig"><a class="knopf" href="#neu">Neues Release</a></div>{{end}}
 <div class="verlauf">
 {{range .D.Liste}}
 <article class="karte">
-  <div class="leiste"><h2 class="ohne-rand">{{.Titel}}</h2><span class="pille info code">{{.Tag}}</span><a class="knopf klein" href="/{{$a.R.Voll}}/archiv/{{.Tag}}">Quelltext (tar.gz)</a></div>
-  <div class="muted klein"><a class="code" href="/{{$a.R.Voll}}/commit/{{.SHA}}">{{printf "%.8s" .SHA}}</a> · {{datum .Zeit}}</div>
-  {{if .Notizen}}{{.HTML}}{{end}}
+  <div class="leiste"><h2>{{.Titel}}</h2><a class="knopf klein" href="/{{$a.R.Voll}}/archiv/{{.Tag}}">{{symbol "download"}} Quelltext (tar.gz)</a></div>
+  <div class="muted klein">Tag <span class="code">{{.Tag}}</span> · Commit <a class="code" href="/{{$a.R.Voll}}/commit/{{.SHA}}">{{printf "%.8s" .SHA}}</a> · {{datum .Zeit}}</div>
+  {{if .Notizen}}<div class="fliess">{{.HTML}}</div>{{end}}
 </article>
-{{else}}<div class="leer"><strong>Noch keine Tags</strong>Ein Release ist ein Tag mit Notizen.</div>{{end}}
+{{else}}<div class="leer"><strong>Noch keine Releases</strong>Ein Release ist ein Tag mit Notizen.</div>{{end}}
 </div>
-{{if and (eq $a.Recht "schreiben") $a.Zweige}}
-<form method="post" action="/{{$a.R.Voll}}/releases" class="karte mr-neu">
-  <h2>Release</h2>
+{{if $neu}}
+<form method="post" action="/{{$a.R.Voll}}/releases" class="karte schmal danach" id="neu">
+  <h2>Neues Release</h2>
   <input type="hidden" name="token" value="{{.Token}}">
   <div class="feld-reihe">
-    <div><label for="tag">Tag (neu oder vorhanden)</label><input type="text" id="tag" name="tag" placeholder="v1.0.0" required></div>
-    <div><label for="zweig">Neuer Tag entsteht auf</label><select id="zweig" name="zweig">{{range $a.Zweige}}<option>{{.}}</option>{{end}}</select></div>
+    <div><label for="tag">Tag</label><input type="text" id="tag" name="tag" placeholder="v1.0.0" required><p class="feld-hilfe">Neu oder schon vorhanden.</p></div>
+    <div><label for="zweig">Zweig</label><select id="zweig" name="zweig">{{range $a.Zweige}}<option>{{.}}</option>{{end}}</select><p class="feld-hilfe">Hier entsteht ein neuer Tag.</p></div>
   </div>
   <label for="titel">Titel</label><input type="text" id="titel" name="titel">
   <label for="text">Notizen (Markdown)</label><textarea id="text" name="text"></textarea>
-  <div class="leiste fuss"><button class="primaer">Speichern</button></div>
+  <div class="knopfgruppe fuss"><button class="primaer">Speichern</button></div>
 </form>
 {{end}}
 {{end}}

@@ -1,29 +1,36 @@
 {{define "inhalt"}}
 {{$t := .Token}}
-<h1>Zugriffstoken</h1>
+<div class="leiste"><h1>Zugriffstoken</h1></div>
 {{if .D.Neu}}
-<div class="hinweis">Das neue Token steht nur jetzt hier, kopiere es:
-  <input type="text" readonly value="{{.D.Neu}}" class="code" style="margin-top:6px" aria-label="Neues Token">
+<div class="erfolg" role="status"><label for="neues-token">Das neue Token steht nur jetzt hier, kopiere es:</label>
+  <input type="text" id="neues-token" readonly value="{{.D.Neu}}" class="code">
 </div>
 {{end}}
-<div class="karte" style="margin-bottom:16px">
-  <p style="margin-top:0">git fragt beim Klonen oder Pushen nach Benutzername und Passwort: Benutzername <strong class="code">{{.D.Ich.Name}}</strong>, Passwort ist das Token.</p>
-  <pre class="code" style="margin:0">git clone {{.D.Basis}}/{{.D.Ich.Name}}/&lt;repo&gt;.git
-git config --global credential.helper store   # optional: Token merken</pre>
-</div>
-<form method="post" action="/tokens" class="karte leiste">
-  <input type="hidden" name="token" value="{{$t}}">
-  <input type="text" name="name" placeholder="Wofür, z. B. Laptop" style="max-width:260px">
-  <button class="primaer">Token erstellen</button>
-</form>
 {{if .D.Tokens}}
-<table style="margin-top:16px">
-  <tr><th>Name</th><th>Beginnt mit</th><th>Erstellt</th><th>Zuletzt benutzt</th><th></th></tr>
+<table>
+  <tr><th>Name</th><th>Beginnt mit</th><th class="weg">Erstellt</th><th class="weg">Zuletzt benutzt</th><th></th></tr>
   {{range .D.Tokens}}
-  <tr><td>{{.Name}}</td><td class="code">{{.Anfang}}…</td><td class="muted">{{datum .Erstellt}}</td><td class="muted">{{if .Zuletzt}}{{datum .Zuletzt}}{{else}}nie{{end}}</td>
-    <td style="text-align:right"><form method="post" action="/tokens/{{.ID}}/loeschen" class="inline" data-frage="Token widerrufen?"><input type="hidden" name="token" value="{{$t}}"><button class="gefahr klein">Widerrufen</button></form></td></tr>
+  <tr class="zeile"><td>{{.Name}}</td><td class="code">{{.Anfang}}…</td><td class="weg muted ganz">{{datum .Erstellt}}</td><td class="weg muted ganz">{{if .Zuletzt}}{{datum .Zuletzt}}{{else}}nie{{end}}</td>
+    <td class="rechts"><form method="post" action="/tokens/{{.ID}}/loeschen" class="inline" data-frage="Token {{.Name}} widerrufen?"><input type="hidden" name="token" value="{{$t}}"><button class="gefahr klein leise">Widerrufen</button></form></td></tr>
   {{end}}
 </table>
-{{end}}
+{{else}}<div class="leer"><strong>Noch kein Token</strong>Ohne Token kann git hier weder klonen noch pushen.</div>{{end}}
+<div class="schmal danach">
+<section class="karte">
+  <h2>Neues Token</h2>
+  <form method="post" action="/tokens" class="dazu">
+    <input type="hidden" name="token" value="{{$t}}">
+    <div><label for="name">Wofür</label><input type="text" id="name" name="name" placeholder="z. B. Laptop"></div>
+    <button class="primaer">Erstellen</button>
+  </form>
+</section>
+<section class="karte">
+  <h2>So meldet sich git an</h2>
+  <p>Beim Klonen und Pushen fragt git nach Benutzername und Passwort. Benutzername ist <strong class="code">{{.D.Ich.Name}}</strong>, Passwort ist das Token.</p>
+  <pre class="befehle">git clone {{.D.Basis}}/{{.D.Ich.Name}}/&lt;repo&gt;.git
+# optional: Token merken
+git config --global credential.helper store</pre>
+</section>
+</div>
 {{end}}
 {{define "skripte"}}<script src="/statisch/verwalten.js" defer></script>{{end}}

@@ -1,41 +1,99 @@
 /* Forgr: nur was über das gemeinsame Aussehen (basis.css im Baukasten) hinausgeht. */
-.reiter { display: flex; gap: 4px; overflow: auto hidden; white-space: nowrap; border-bottom: 1px solid var(--rand); margin: 10px 0 18px; }
-.reiter a { padding: 8px 12px; text-decoration: none; color: var(--muted); border-bottom: 2px solid transparent; }
-.reiter a:hover { color: var(--text); border-color: var(--rand); }
-.dateien td:first-child { width: 60%; }
-.dateien a { text-decoration: none; }
-.quelltext { display: grid; grid-template-columns: auto 1fr; font: 13px/1.5 ui-monospace, Menlo, monospace; background: var(--flaeche); border: 1px solid var(--rand); border-radius: var(--radius); overflow: auto; }
-.quelltext pre { margin: 0; padding: 10px 14px; }
+
+/* Kopf des Repositorys */
+.repokopf { margin-bottom: var(--a1); }
+.repotext { margin: 0 0 var(--a2); }
+.anzahl { color: var(--muted); font-weight: 400; font-variant-numeric: tabular-nums; }
+.leiste h2 { margin: 0 auto 0 0; overflow-wrap: anywhere; }
+.leiste.rechtsbuendig { justify-content: flex-end; }
+.zusatz { color: var(--muted); font-weight: 400; font-size: var(--t-b); }
+.umschalter { display: flex; gap: var(--a1); margin-right: auto; }
+.umschalter a { padding: var(--a1) var(--a3); border-radius: var(--radius2); color: var(--muted); }
+.umschalter a:hover { background: var(--hover); text-decoration: none; }
+.umschalter a[aria-current] { background: var(--auswahl); color: var(--text); font-weight: 500; }
+.marken { display: flex; flex-wrap: wrap; gap: var(--a1) var(--a3); margin: var(--a1) 0; }
+.marken .pille + .pille { margin-left: 0; }
+div.marken.klein { margin-bottom: var(--a3); }
+
+/* Formulare und Karten untereinander */
+.schmal { max-width: 560px; }
+div.schmal > * + * { margin-top: var(--a4); }
+.danach { margin-top: var(--a4); }
+.karte > .leiste { margin-bottom: var(--a2); }
+.karte > p { margin: 0 0 var(--a3); }
+.karte > .feld-hilfe { margin: var(--a1) 0 0; }
+.feld { margin-top: var(--a4); }
+.fuss { margin-top: var(--a4); }
+.mit-vorsatz { display: flex; align-items: center; gap: var(--a2); }
+.mit-vorsatz input { flex: 1; min-width: 0; }
+.eintrag { display: flex; align-items: center; gap: var(--a3); padding: var(--a2) 0; border-bottom: 1px solid var(--rand); }
+.eintrag .wer { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.eintrag select { width: auto; }
+.eintrag:last-child { border-bottom: none; padding-bottom: 0; }
+.eintrag + .dazu { margin-top: var(--a3); }
+.zeile2 { display: block; }
+.dazu { display: flex; align-items: flex-end; flex-wrap: wrap; gap: var(--a2) var(--a3); }
+.dazu label, h2 + .feld-reihe label, h2 + input + .feld-reihe label { margin-top: 0; }
+.dazu > div { flex: 1 1 140px; }
+summary { cursor: pointer; }
+
+/* Tabellen und Dateien */
+.rechts { text-align: right; }
+.ganz { white-space: nowrap; }
+.dateien th { white-space: normal; font-weight: 400; }
+.dateien td:last-child { width: 1%; white-space: nowrap; }
+.dateien .symbol { color: var(--muted); margin-right: var(--a1); }
+.ort { margin-right: auto; overflow-wrap: anywhere; }
+.zweig select { width: auto; max-width: 240px; }
+.klonen { display: flex; align-items: center; gap: var(--a2); margin: 0; }
+.klonen input { width: 400px; }
+.bild img { display: block; max-width: 100%; }
+.befehle { margin: 0; padding: var(--a3); background: var(--flaeche2); border: 1px solid var(--rand); border-radius: var(--radius2); }
+.nachricht { margin: 0 0 var(--a4); white-space: pre-wrap; }
+
+/* Text aus Markdown */
+.readme { margin-top: var(--a4); padding: var(--a4) var(--a6); }
+.fliess, .readme { overflow-wrap: anywhere; }
+.readme img, .fliess img { max-width: 100%; }
+.readme pre, .fliess pre { background: var(--flaeche2); border: 1px solid var(--rand); padding: var(--a3); border-radius: var(--radius2); }
+.readme > :first-child, .fliess > :first-child { margin-top: 0; }
+.readme > :last-child, .fliess > :last-child { margin-bottom: 0; }
+article .fliess { margin-top: var(--a3); }
+
+/* Quelltext, Diff, Blame */
+.quelltext, .diff, .blame { background: var(--flaeche); border: 1px solid var(--rand); border-radius: var(--radius); overflow: auto; font: var(--t-m)/1.5 var(--mono); }
+.quelltext { display: grid; grid-template-columns: auto 1fr; }
+.quelltext pre { margin: 0; padding: var(--a3) var(--a4); overflow: visible; }
 .quelltext .nummern { color: var(--muted); text-align: right; border-right: 1px solid var(--rand); user-select: none; }
-.diff { font: 12.5px/1.45 ui-monospace, Menlo, monospace; background: var(--flaeche); border: 1px solid var(--rand); border-radius: var(--radius); overflow: auto; margin-bottom: 14px; }
-.diff .kopf { padding: 8px 12px; border-bottom: 1px solid var(--rand); font-family: system-ui, sans-serif; font-weight: 600; display: flex; gap: 8px; }
-.diff div.z { white-space: pre; padding: 0 12px; }
+.diff { margin-bottom: var(--a4); }
+.diff .kopf { display: flex; gap: var(--a2); padding: var(--a2) var(--a3); border-bottom: 1px solid var(--rand); background: var(--flaeche2); font-family: var(--schrift); }
+.dateiname { margin-right: auto; font-weight: 600; overflow-wrap: anywhere; }
+.diff .z { white-space: pre; padding: 0 var(--a3); }
 .diff .plus { background: color-mix(in srgb, var(--gut) 14%, transparent); }
 .diff .minus { background: color-mix(in srgb, var(--schlecht) 14%, transparent); }
-.diff .abschnitt { color: var(--info); background: color-mix(in srgb, var(--info) 8%, transparent); }
-.readme { background: var(--flaeche); border: 1px solid var(--rand); border-radius: var(--radius); padding: 6px 22px 16px; margin-top: 18px; }
-.readme img { max-width: 100%; }
-.readme pre { background: var(--bg); padding: 10px; border-radius: var(--radius2); }
-.klonen { display: flex; gap: 6px; align-items: center; }
-.klonen input { font: 12px ui-monospace, Menlo, monospace; }
-.rechts { text-align: right; }
-.ohne-rand { margin: 0; overflow-wrap: anywhere; }
-.mr-neu { margin-top: 16px; }
-.fuss { margin: 14px 0 0; }
-.merge-stand { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
-.merge-stand form { margin-left: auto; }
-.plus-zahl { color: var(--gut); }
-.minus-zahl { color: var(--schlecht); }
-.dateiname { margin-right: auto; overflow-wrap: anywhere; }
-.znr { display: inline-block; width: 48px; padding-right: 10px; color: var(--muted); text-align: right; user-select: none; flex: none; }
-.review summary.z { white-space: pre; padding: 0 12px; display: block; cursor: pointer; }
+.diff .abschnitt { color: var(--muted); background: var(--flaeche2); }
+.znr { display: inline-block; width: 48px; padding-right: var(--a3); color: var(--muted); text-align: right; user-select: none; flex: none; }
+.review summary.z { display: block; }
+.review summary.z:hover { box-shadow: inset 3px 0 var(--akzent); }
 .review summary.z::-webkit-details-marker { display: none; }
-.zeilenform, .zkommentar { font-family: system-ui, sans-serif; padding: 10px 14px; background: var(--flaeche2); border-block: 1px solid var(--rand); white-space: normal; }
-.zeilenform textarea { min-height: 70px; margin-bottom: 8px; }
-.blame { background: var(--flaeche); border: 1px solid var(--rand); border-radius: var(--radius); overflow: auto; }
+.zeilenform, .zkommentar { font-family: var(--schrift); padding: var(--a3) var(--a4); background: var(--flaeche2); border-block: 1px solid var(--rand); white-space: normal; }
+.zeilenform textarea { min-height: 70px; margin-bottom: var(--a2); }
 .bz { display: flex; white-space: pre; }
 .bz.erste { border-top: 1px solid var(--rand); }
-.bwer { flex: none; width: 210px; padding-left: 10px; overflow: hidden; text-overflow: ellipsis; color: var(--muted); }
-.btext { padding-right: 12px; }
-.fortschritt { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
-@media (max-width: 700px) { .dateien { display: table; } .klonen, .klonen input { flex: 1; min-width: 0; } }
+.bz.erste:first-child { border-top: none; }
+.bwer { flex: none; width: 210px; padding-left: var(--a3); overflow: hidden; text-overflow: ellipsis; color: var(--muted); }
+.btext { padding-right: var(--a3); }
+
+/* Merge-Request */
+.merge-stand { display: flex; align-items: center; gap: var(--a3); flex-wrap: wrap; margin-top: var(--a4); }
+.merge-stand form { margin-left: auto; }
+
+@media (max-width: 700px) {
+  main > table { display: table; } /* passt auf den Schirm und füllt ihn */
+  .reiter { flex-wrap: wrap; row-gap: 0; } /* sonst läge der gewählte Reiter außerhalb */
+  .ort { flex-basis: 100%; }
+  .zweig + .ort { flex-basis: auto; }
+  .klonen, .klonen input { flex: 1; width: auto; min-width: 0; }
+  .klonen { flex-basis: 100%; }
+  .bwer { width: 130px; }
+}

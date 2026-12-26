@@ -53,7 +53,9 @@ func datenbank(ctx context.Context, adresse string) *pgxpool.Pool {
 
 // eigeneFunktionen ergänzt die Funktionen des Baukastens.
 var eigeneFunktionen = template.FuncMap{
-	"plus1": func(i int) int { return i + 1 },
+	// reiter markiert im Kopf des Repositorys, wo man ist: {{template "repokopf" (reiter $a "issues")}}
+	"reiter": func(v Ansicht, r string) Ansicht { v.Reiter = r; return v },
+	"plus1":  func(i int) int { return i + 1 },
 	"groesse": func(n int64) string {
 		switch {
 		case n >= 1<<20:

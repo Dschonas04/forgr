@@ -1,23 +1,33 @@
 {{define "inhalt"}}
 {{$a := .D.A}}{{$i := .D.I}}
-{{template "repokopf" $a}}
-<div class="leiste"><h2 style="margin:0">{{$i.Titel}} <span class="muted">#{{$i.Nummer}}</span></h2>{{if $i.Offen}}<span class="pille gut">offen</span>{{else}}<span class="pille">geschlossen</span>{{end}}</div>
-{{if eq $a.Recht "schreiben"}}<form method="post" action="/{{$a.R.Voll}}/issues/{{$i.Nummer}}/einordnen" class="filter">
-  <input type="hidden" name="token" value="{{.Token}}">
-  <input type="text" name="labels" value="{{$i.LabelText}}" placeholder="Labels, mit Komma" aria-label="Labels">
-  <input type="text" name="meilenstein" value="{{$i.Meilenstein}}" placeholder="Meilenstein" aria-label="Meilenstein">
-  <button>Einordnen</button>
-</form>{{else}}<div class="fortschritt">{{range $i.Labels}}<span class="pille info">{{.}}</span>{{end}}{{if $i.Meilenstein}}<span class="pille">{{$i.Meilenstein}}</span>{{end}}</div>{{end}}
-<div class="verlauf">
-  {{range .D.Kommentare}}<div class="beitrag"><div class="meta"><strong>{{.Verfasser}}</strong> · {{datum .Erstellt}}</div><div class="readme" style="border:none;padding:0;margin:0;background:none">{{.HTML}}</div></div>
-  {{else}}<div class="muted">Noch keine Beschreibung.</div>{{end}}
-</div>
-<form method="post" action="/{{$a.R.Voll}}/issues/{{$i.Nummer}}" class="karte" style="margin-top:16px">
-  <input type="hidden" name="token" value="{{.Token}}">
-  <label for="text">Kommentar (Markdown)</label><textarea id="text" name="text" rows="5"></textarea>
-  <div class="leiste" style="margin-top:10px">
-    <button class="primaer">Kommentieren</button>
-    {{if $i.Offen}}<button name="zustand" value="zu">Schließen</button>{{else}}<button name="zustand" value="offen">Wieder öffnen</button>{{end}}
+{{template "repokopf" (reiter $a "issues")}}
+<div class="leiste"><h2>{{$i.Titel}} <span class="zusatz">#{{$i.Nummer}}</span></h2>{{if $i.Offen}}<span class="pille gut">offen</span>{{else}}<span class="pille info">geschlossen</span>{{end}}</div>
+<div class="zwei">
+<div>
+  <div class="verlauf">
+    {{range .D.Kommentare}}<div class="beitrag"><div class="meta"><strong>{{.Verfasser}}</strong> · {{datum .Erstellt}}</div><div class="fliess">{{.HTML}}</div></div>
+    {{else}}<p class="muted">Noch keine Beschreibung.</p>{{end}}
   </div>
-</form>
+  <form method="post" action="/{{$a.R.Voll}}/issues/{{$i.Nummer}}" class="karte danach">
+    <input type="hidden" name="token" value="{{.Token}}">
+    <label for="text">Kommentar (Markdown)</label><textarea id="text" name="text" rows="5"></textarea>
+    <div class="knopfgruppe fuss">
+      <button class="primaer">Kommentieren</button>
+      {{if $i.Offen}}<button name="zustand" value="zu">Schließen</button>{{else}}<button name="zustand" value="offen">Wieder öffnen</button>{{end}}
+    </div>
+  </form>
+</div>
+<aside>
+{{if eq $a.Recht "schreiben"}}<form method="post" action="/{{$a.R.Voll}}/issues/{{$i.Nummer}}/einordnen" class="karte">
+  <input type="hidden" name="token" value="{{.Token}}">
+  <label for="labels">Labels</label><input type="text" id="labels" name="labels" value="{{$i.LabelText}}">
+  <p class="feld-hilfe">Mehrere mit Komma trennen.</p>
+  <label for="meilenstein">Meilenstein</label><input type="text" id="meilenstein" name="meilenstein" value="{{$i.Meilenstein}}">
+  <div class="knopfgruppe fuss"><button>Einordnen</button></div>
+</form>{{else}}<div class="karte"><dl class="eigenschaften">
+  <dt>Labels</dt><dd>{{or $i.LabelText "keine"}}</dd>
+  <dt>Meilenstein</dt><dd>{{or $i.Meilenstein "keiner"}}</dd>
+</dl></div>{{end}}
+</aside>
+</div>
 {{end}}

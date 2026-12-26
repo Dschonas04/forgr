@@ -1,14 +1,17 @@
 {{define "inhalt"}}
-<h1>Neues Repository</h1>
-<form method="post" action="/neu" class="karte" style="max-width:640px">
+<div class="leiste"><h1>Neues Repository</h1></div>
+<form method="post" action="/neu" class="karte schmal">
   <input type="hidden" name="token" value="{{.Token}}">
   <label for="name">Name</label>
-  <div class="leiste" style="margin:0"><span class="muted">{{.D.Ich.Name}} /</span><input type="text" id="name" name="name" style="max-width:320px" pattern="[A-Za-z0-9][A-Za-z0-9._\-]*" autofocus></div>
+  <div class="mit-vorsatz"><span class="muted">{{.D.Ich.Name}} /</span><input type="text" id="name" name="name" pattern="[A-Za-z0-9][A-Za-z0-9._\-]*" autofocus></div>
+  <p class="feld-hilfe">Buchstaben, Ziffern, Punkt, Strich und Unterstrich.</p>
   <label for="beschreibung">Beschreibung</label>
   <input type="text" id="beschreibung" name="beschreibung">
-  <label><input type="checkbox" name="oeffentlich" value="ja"> Für alle Konten sichtbar (klonen mit Token)</label>
-  <label for="quelle">Importieren von (optional, https-Adresse eines öffentlichen Repositorys)</label>
+  <label for="quelle">Importieren von</label>
   <input type="url" id="quelle" name="quelle" placeholder="https://github.com/Dschonas04/foodr.git">
-  <div style="margin-top:16px"><button class="primaer">Anlegen</button></div>
+  <p class="feld-hilfe">Freiwillig: https-Adresse eines öffentlichen Repositorys.</p>
+  <div class="feld"><label class="schalter"><input type="checkbox" role="switch" name="oeffentlich" value="ja"> Für alle Konten sichtbar</label>
+  <p class="feld-hilfe">Klonen geht trotzdem nur mit Zugriffstoken.</p></div>
+  <div class="knopfgruppe fuss"><button class="primaer">Anlegen</button></div>
 </form>
 {{end}}

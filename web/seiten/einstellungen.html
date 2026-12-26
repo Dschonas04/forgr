@@ -1,46 +1,59 @@
 {{define "inhalt"}}
 {{$a := .D.A}}{{$t := .Token}}
-{{template "repokopf" $a}}
-<form method="post" action="/{{$a.R.Voll}}/einstellungen" class="karte" style="max-width:640px">
+{{template "repokopf" (reiter $a "einstellungen")}}
+<div class="schmal">
+<form method="post" action="/{{$a.R.Voll}}/einstellungen" class="karte">
+  <h2>Allgemein</h2>
   <input type="hidden" name="token" value="{{$t}}">
   <label for="beschreibung">Beschreibung</label>
   <input type="text" id="beschreibung" name="beschreibung" value="{{$a.R.Beschreibung}}">
-  {{if .D.Besitzer}}<label><input type="checkbox" name="oeffentlich" value="ja"{{if not $a.R.Privat}} checked{{end}}> Für alle Konten sichtbar (klonen mit Token)</label>{{end}}
-  <div style="margin-top:14px"><button class="primaer">Speichern</button></div>
+  {{if .D.Besitzer}}<div class="feld"><label class="schalter"><input type="checkbox" role="switch" name="oeffentlich" value="ja"{{if not $a.R.Privat}} checked{{end}}> Für alle Konten sichtbar</label>
+  <p class="feld-hilfe">Klonen geht trotzdem nur mit Zugriffstoken.</p></div>{{end}}
+  <div class="knopfgruppe fuss"><button class="primaer">Speichern</button></div>
 </form>
-<h2>Mitglieder</h2>
-<table style="max-width:640px">
-  {{range .D.Mitglieder}}<tr><td><strong>{{.Name}}</strong> <span class="muted">{{.Anzeige}}</span></td><td>{{.Recht}}</td>
-    <td style="text-align:right"><form method="post" action="/{{$a.R.Voll}}/mitglied" class="inline"><input type="hidden" name="token" value="{{$t}}"><input type="hidden" name="name" value="{{.Name}}"><button class="gefahr klein" name="recht" value="weg">Entfernen</button></form></td></tr>
-  {{else}}<tr><td class="muted">Nur du.</td></tr>{{end}}
-</table>
-<form method="post" action="/{{$a.R.Voll}}/mitglied" class="karte leiste" style="max-width:640px;margin-top:10px">
-  <input type="hidden" name="token" value="{{$t}}">
-  <input type="text" name="name" placeholder="Kontoname" style="max-width:220px" aria-label="Kontoname">
-  <select name="recht" style="width:auto" aria-label="Recht"><option value="lesen">lesen</option><option value="schreiben">schreiben</option>{{if .D.Besitzer}}<option value="verwalten">verwalten</option>{{end}}</select>
-  <button>Hinzufügen</button>
-</form>
+
+<section class="karte">
+  <h2>Mitglieder</h2>
+  {{range .D.Mitglieder}}<form method="post" action="/{{$a.R.Voll}}/mitglied" class="eintrag"><input type="hidden" name="token" value="{{$t}}"><input type="hidden" name="name" value="{{.Name}}">
+    <span class="wer"><strong>{{.Name}}</strong> <span class="muted">{{.Anzeige}}</span></span><span>{{.Recht}}</span><button class="gefahr klein leise" name="recht" value="weg">Entfernen</button></form>
+  {{else}}<p class="muted">Bisher nur du.</p>{{end}}
+  <form method="post" action="/{{$a.R.Voll}}/mitglied" class="dazu">
+    <input type="hidden" name="token" value="{{$t}}">
+    <div><label for="mitglied">Kontoname</label><input type="text" id="mitglied" name="name"></div>
+    <div><label for="recht">Recht</label><select id="recht" name="recht"><option value="lesen">lesen</option><option value="schreiben">schreiben</option>{{if .D.Besitzer}}<option value="verwalten">verwalten</option>{{end}}</select></div>
+    <button>Hinzufügen</button>
+  </form>
+</section>
 {{if .D.Besitzer}}
-<h2>Gruppen</h2>
-{{range .D.Teams}}<form method="post" action="/{{$a.R.Voll}}/team" class="filter">
-  <input type="hidden" name="token" value="{{$t}}"><input type="hidden" name="team" value="{{.ID}}"><strong>{{.Name}}</strong>
-  <select name="recht" aria-label="Recht für {{.Name}}"><option value="">kein Recht</option><option{{if eq .Recht "lesen"}} selected{{end}}>lesen</option><option{{if eq .Recht "schreiben"}} selected{{end}}>schreiben</option><option{{if eq .Recht "verwalten"}} selected{{end}}>verwalten</option></select>
-  <button>Speichern</button></form>
-{{else}}<p class="muted"><a href="/gruppen">Gruppe anlegen</a></p>{{end}}
+<section class="karte">
+  <h2>Gruppen</h2>
+  {{range .D.Teams}}<form method="post" action="/{{$a.R.Voll}}/team" class="eintrag">
+    <input type="hidden" name="token" value="{{$t}}"><input type="hidden" name="team" value="{{.ID}}"><strong class="wer">{{.Name}}</strong>
+    <select name="recht" aria-label="Recht für {{.Name}}"><option value="">kein Recht</option><option{{if eq .Recht "lesen"}} selected{{end}}>lesen</option><option{{if eq .Recht "schreiben"}} selected{{end}}>schreiben</option><option{{if eq .Recht "verwalten"}} selected{{end}}>verwalten</option></select>
+    <button>Speichern</button></form>
+  {{else}}<p class="muted">Du hast noch keine Gruppe. <a href="/gruppen">Gruppe anlegen</a></p>{{end}}
+</section>
 {{end}}
-<h2>Webhooks</h2>
-{{range .D.Hooks}}<form method="post" action="/{{$a.R.Voll}}/webhook" class="filter">
-  <input type="hidden" name="token" value="{{$t}}"><input type="hidden" name="id" value="{{.ID}}">
-  <span class="code">{{.Adresse}}</span>{{if .Stand}}<span class="pille">{{.Stand}}</span>{{end}}<button class="gefahr klein">Entfernen</button>{{if .Geheimnis}}<details><summary class="klein">Geheimnis</summary><span class="code klein">{{.Geheimnis}}</span></details>{{end}}</form>{{end}}
-{{if .D.HooksAn}}<form method="post" action="/{{$a.R.Voll}}/webhook" class="filter">
-  <input type="hidden" name="token" value="{{$t}}"><input type="url" name="adresse" placeholder="https://host/pfad" aria-label="Adresse" required><button>Hinzufügen</button></form>
-{{else}}<p class="muted klein">Aus. Der Betreiber gibt Ziele mit <span class="code">FORGR_WEBHOOK_ZIELE</span> frei.</p>{{end}}
+<section class="karte">
+  <h2>Webhooks</h2>
+  {{range .D.Hooks}}<form method="post" action="/{{$a.R.Voll}}/webhook" class="eintrag">
+    <input type="hidden" name="token" value="{{$t}}"><input type="hidden" name="id" value="{{.ID}}">
+    <span class="wer"><span class="code">{{.Adresse}}</span>{{if .Stand}}<span class="muted klein zeile2">Letzte Antwort: {{.Stand}}</span>{{end}}{{if .Geheimnis}}<details class="klein"><summary>Geheimnis</summary><span class="code">{{.Geheimnis}}</span></details>{{end}}</span>
+    <button class="gefahr klein leise">Entfernen</button></form>{{end}}
+  {{if .D.HooksAn}}<form method="post" action="/{{$a.R.Voll}}/webhook" class="dazu">
+    <input type="hidden" name="token" value="{{$t}}"><div><label for="adresse">Adresse</label><input type="url" id="adresse" name="adresse" placeholder="https://host/pfad" required></div><button>Hinzufügen</button></form>
+  {{else}}<p class="muted">Aus. Der Betreiber gibt Ziele mit <span class="code">FORGR_WEBHOOK_ZIELE</span> frei.</p>{{end}}
+</section>
 {{if .D.Besitzer}}
-<h2 class="gefahr">Löschen</h2>
-<form method="post" action="/{{$a.R.Voll}}/loeschen" class="karte leiste" style="max-width:640px">
-  <input type="hidden" name="token" value="{{$t}}">
-  <input type="text" name="bestaetigung" placeholder="{{$a.R.Name}} eintippen" style="max-width:240px" aria-label="Bestätigung">
-  <button class="gefahr">Repository endgültig löschen</button>
-</form>
+<section class="karte">
+  <h2>Repository löschen</h2>
+  <p class="muted">Alle Dateien, Issues und Merge-Requests gehen verloren.</p>
+  <form method="post" action="/{{$a.R.Voll}}/loeschen" class="dazu">
+    <input type="hidden" name="token" value="{{$t}}">
+    <div><label for="bestaetigung">Zur Bestätigung „{{$a.R.Name}}“ eintippen</label><input type="text" id="bestaetigung" name="bestaetigung" autocomplete="off"></div>
+    <button class="gefahr">Endgültig löschen</button>
+  </form>
+</section>
 {{end}}
+</div>
 {{end}}

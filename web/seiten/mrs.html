@@ -1,16 +1,22 @@
 {{define "inhalt"}}{{$a := .D.A}}{{$std := .D.Standard}}
-{{template "repokopf" $a}}
+{{$neu := and (eq $a.Recht "schreiben") (gt (len $a.Zweige) 1)}}
+{{template "repokopf" (reiter $a "mr")}}
 <div class="leiste">
-  <a class="knopf{{if .D.OffeneListe}} primaer{{end}}" href="/{{$a.R.Voll}}/mr">Offen</a>
-  <a class="knopf{{if not .D.OffeneListe}} primaer{{end}}" href="/{{$a.R.Voll}}/mr?zu=ja">Erledigt</a>
+  <nav class="umschalter" aria-label="Zustand">
+    <a href="/{{$a.R.Voll}}/mr"{{if .D.OffeneListe}} aria-current="page"{{end}}>Offen</a>
+    <a href="/{{$a.R.Voll}}/mr?zu=ja"{{if not .D.OffeneListe}} aria-current="page"{{end}}>Erledigt</a>
+  </nav>
+  {{if $neu}}<a class="knopf" href="#neu">Neuer Merge-Request</a>{{end}}
 </div>
 {{if .D.MRs}}<table>
+<tr><th>Merge-Request</th><th class="weg">Von</th><th class="weg">Nach</th><th>Zustand</th></tr>
 {{range .D.MRs}}<tr class="zeile"><td><a href="/{{$a.R.Voll}}/mr/{{.Nummer}}"><strong>{{.Titel}}</strong></a>
-<div class="muted klein">!{{.Nummer}} von {{.Verfasser}} · <span class="code">{{.Quelle}}</span> nach <span class="code">{{.Ziel}}</span> · {{datum .Erstellt}}</div></td>
-<td class="rechts"><span class="pille{{if .Offen}} info{{end}}">{{.ZustandName}}</span></td></tr>{{end}}
-</table>{{else}}<div class="leer"><strong>Keine Merge-Requests</strong></div>{{end}}
-{{if and (eq $a.Recht "schreiben") (gt (len $a.Zweige) 1)}}
-<form method="post" action="/{{$a.R.Voll}}/mr" class="karte mr-neu">
+<div class="muted klein">!{{.Nummer}} von {{.Verfasser}} · {{datum .Erstellt}}</div></td>
+<td class="weg code">{{.Quelle}}</td><td class="weg code">{{.Ziel}}</td>
+<td><span class="pille{{if .Offen}} gut{{else}} info{{end}}">{{.ZustandName}}</span></td></tr>{{end}}
+</table>{{else}}<div class="leer"><strong>Keine {{if .D.OffeneListe}}offenen{{else}}erledigten{{end}} Merge-Requests</strong>Ein Merge-Request bringt die Änderungen eines Zweigs in einen anderen.</div>{{end}}
+{{if $neu}}
+<form method="post" action="/{{$a.R.Voll}}/mr" class="karte schmal danach" id="neu">
   <h2>Neuer Merge-Request</h2>
   <input type="hidden" name="token" value="{{.Token}}">
   <div class="feld-reihe">
@@ -19,7 +25,7 @@
   </div>
   <label for="titel">Titel</label><input type="text" id="titel" name="titel" maxlength="200">
   <label for="text">Beschreibung (Markdown)</label><textarea id="text" name="text"></textarea>
-  <div class="leiste fuss"><button class="primaer">Anlegen</button></div>
+  <div class="knopfgruppe fuss"><button class="primaer">Anlegen</button></div>
 </form>
 {{end}}
 {{end}}

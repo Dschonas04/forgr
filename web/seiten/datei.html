@@ -1,14 +1,14 @@
 {{define "inhalt"}}
 {{$a := .D}}
-{{template "repokopf" $a.Ansicht}}
+{{template "repokopf" (reiter $a.Ansicht "dateien")}}
 <div class="leiste">
-  <span><a href="/{{$a.R.Voll}}/baum/{{$a.Ref}}/">{{$a.R.Name}}</a>{{range $a.Teile}} / <a href="/{{$a.R.Voll}}/{{if eq .Pfad $a.Pfad}}datei{{else}}baum{{end}}/{{$a.Ref}}/{{.Pfad}}">{{.Name}}</a>{{end}}</span>
-  <span class="muted klein">{{$a.Ref}} · {{groesse $a.Groesse}}{{if $a.Zeilen}} · {{$a.Zeilen}} Zeilen{{end}}</span>
+  <span class="ort"><a href="/{{$a.R.Voll}}/baum/{{$a.Ref}}/">{{$a.R.Name}}</a>{{range $a.Teile}} / <a href="/{{$a.R.Voll}}/{{if eq .Pfad $a.Pfad}}datei{{else}}baum{{end}}/{{$a.Ref}}/{{.Pfad}}">{{.Name}}</a>{{end}}</span>
+  <span class="muted klein">{{$a.Ref}} · {{groesse $a.Groesse}}{{if $a.Zeilen}} · {{mehrzahl $a.Zeilen "Zeile" "Zeilen"}}{{end}}</span>
   {{if not (or $a.Bild $a.Binaer $a.Gross)}}<a class="knopf" href="/{{$a.R.Voll}}/blame/{{$a.Ref}}/{{$a.Pfad}}">Blame</a>{{end}}
-  <a class="knopf" style="margin-left:auto" href="/{{$a.R.Voll}}/roh/{{$a.Ref}}/{{$a.Pfad}}">Roh</a>
+  <a class="knopf" href="/{{$a.R.Voll}}/roh/{{$a.Ref}}/{{$a.Pfad}}">Roh</a>
 </div>
-{{if $a.Bild}}<div class="karte"><img src="/{{$a.R.Voll}}/roh/{{$a.Ref}}/{{$a.Pfad}}" alt="{{$a.Name}}" style="max-width:100%"></div>
-{{else if $a.Binaer}}<div class="leer">Binärdatei. <a href="/{{$a.R.Voll}}/roh/{{$a.Ref}}/{{$a.Pfad}}">Herunterladen</a></div>
-{{else if $a.Gross}}<div class="leer">Zu groß für die Anzeige. <a href="/{{$a.R.Voll}}/roh/{{$a.Ref}}/{{$a.Pfad}}">Roh ansehen</a></div>
+{{if $a.Bild}}<div class="karte bild"><img src="/{{$a.R.Voll}}/roh/{{$a.Ref}}/{{$a.Pfad}}" alt="{{$a.Name}}"></div>
+{{else if $a.Binaer}}<div class="leer"><strong>Binärdatei</strong>Dafür gibt es keine Anzeige.<br><a class="knopf" href="/{{$a.R.Voll}}/roh/{{$a.Ref}}/{{$a.Pfad}}">Herunterladen</a></div>
+{{else if $a.Gross}}<div class="leer"><strong>Zu groß für die Anzeige</strong>Hier erscheinen Dateien bis 1 MB.<br><a class="knopf" href="/{{$a.R.Voll}}/roh/{{$a.Ref}}/{{$a.Pfad}}">Roh ansehen</a></div>
 {{else}}<div class="quelltext"><pre class="nummern">{{nummern $a.Zeilen}}</pre><pre>{{$a.Text}}</pre></div>{{end}}
 {{end}}

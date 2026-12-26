@@ -215,6 +215,7 @@ type Ansicht struct {
 	Letzter   *Commit
 	Offen     int
 	OffeneMR  int
+	Reiter    string // welcher Reiter im Kopf markiert ist
 }
 
 type Teil struct{ Name, Pfad string }

@@ -1,17 +1,17 @@
-{{define "nav"}}<a href="/"{{if gleich .Nav "start"}} class="aktiv"{{end}}>{{symbol "folder-git-2"}}Repositories</a><a href="/neu"{{if gleich .Nav "neu"}} class="aktiv"{{end}}>{{symbol "plus"}}Neu</a><a href="/gruppen"{{if gleich .Nav "gruppen"}} class="aktiv"{{end}}>{{symbol "users"}}Gruppen</a><a href="/tokens"{{if gleich .Nav "tokens"}} class="aktiv"{{end}}>{{symbol "key-round"}}Zugriffstoken</a>{{if .Admin}}<a href="/sso/konten">{{symbol "settings"}}Konten</a>{{end}}{{end}}
+{{define "nav"}}<a href="/"{{if or (gleich .Nav "start") (gleich .Nav "")}} class="aktiv"{{end}}>{{symbol "folder-git-2"}}Repositories</a><a href="/neu"{{if gleich .Nav "neu"}} class="aktiv"{{end}}>{{symbol "plus"}}Neu</a><a href="/gruppen"{{if gleich .Nav "gruppen"}} class="aktiv"{{end}}>{{symbol "users"}}Gruppen</a><a href="/tokens"{{if gleich .Nav "tokens"}} class="aktiv"{{end}}>{{symbol "key-round"}}Zugriffstoken</a>{{if .Admin}}<a href="/sso/konten">{{symbol "settings"}}Konten</a>{{end}}{{end}}
 {{define "repokopf"}}
-<div class="leiste" style="margin-bottom:6px">
-  <h1><span class="muted">{{.R.Besitzer}}</span> / <a href="/{{.R.Voll}}" style="text-decoration:none">{{.R.Name}}</a></h1>
-  {{if .R.Privat}}<span class="pille">privat</span>{{else}}<span class="pille info">alle Konten</span>{{end}}
+<div class="leiste repokopf">
+  <h1><span class="muted">{{.R.Besitzer}} /</span> <a href="/{{.R.Voll}}">{{.R.Name}}</a></h1>
+  <span class="muted klein">{{if .R.Privat}}privat{{else}}sichtbar für alle Konten{{end}}</span>
 </div>
-{{if .R.Beschreibung}}<p class="muted" style="margin-top:0">{{.R.Beschreibung}}</p>{{end}}
-<nav class="reiter">
-  <a href="/{{.R.Voll}}">Dateien</a>
-  {{if not .Leer}}<a href="/{{.R.Voll}}/commits/{{if .Ref}}{{.Ref}}{{else}}HEAD{{end}}">Commits</a>{{end}}
-  <a href="/{{.R.Voll}}/issues">Issues{{if .Offen}} <span class="pille klein">{{.Offen}}</span>{{end}}</a>
-  <a href="/{{.R.Voll}}/mr">Merge-Requests{{if .OffeneMR}} <span class="pille klein">{{.OffeneMR}}</span>{{end}}</a>
-  <a href="/{{.R.Voll}}/releases">Releases</a>
-  {{if eq .Recht "schreiben"}}<a href="/{{.R.Voll}}/einstellungen">Einstellungen</a>{{end}}
+{{if .R.Beschreibung}}<p class="muted repotext">{{.R.Beschreibung}}</p>{{end}}
+<nav class="reiter" aria-label="Repository">
+  <a href="/{{.R.Voll}}"{{if eq .Reiter "dateien"}} class="aktiv" aria-current="page"{{end}}>Dateien</a>
+  {{if not .Leer}}<a href="/{{.R.Voll}}/commits/{{if .Ref}}{{.Ref}}{{else}}HEAD{{end}}"{{if eq .Reiter "commits"}} class="aktiv" aria-current="page"{{end}}>Commits</a>{{end}}
+  <a href="/{{.R.Voll}}/issues"{{if eq .Reiter "issues"}} class="aktiv" aria-current="page"{{end}}>Issues{{if .Offen}} <span class="anzahl">{{.Offen}}</span>{{end}}</a>
+  <a href="/{{.R.Voll}}/mr"{{if eq .Reiter "mr"}} class="aktiv" aria-current="page"{{end}}>Merge-Requests{{if .OffeneMR}} <span class="anzahl">{{.OffeneMR}}</span>{{end}}</a>
+  <a href="/{{.R.Voll}}/releases"{{if eq .Reiter "releases"}} class="aktiv" aria-current="page"{{end}}>Releases</a>
+  {{if eq .Recht "schreiben"}}<a href="/{{.R.Voll}}/einstellungen"{{if eq .Reiter "einstellungen"}} class="aktiv" aria-current="page"{{end}}>Einstellungen</a>{{end}}
 </nav>
 {{end}}
-{{define "pruefungen"}}{{if .}}<div class="fortschritt pruefungen">{{range .}}{{if .Adresse}}<a class="pille {{.Klasse}}" href="{{.Adresse}}" target="_blank" rel="noopener noreferrer" title="{{.Text}}">{{.Name}}: {{.Wort}}</a>{{else}}<span class="pille {{.Klasse}}" title="{{.Text}}">{{.Name}}: {{.Wort}}</span>{{end}}{{end}}</div>{{end}}{{end}}
+{{define "pruefungen"}}{{if .}}<div class="marken">{{range .}}{{if .Adresse}}<a class="pille {{.Klasse}}" href="{{.Adresse}}" target="_blank" rel="noopener noreferrer" title="{{.Text}}">{{.Name}}: {{.Wort}}</a>{{else}}<span class="pille {{.Klasse}}" title="{{.Text}}">{{.Name}}: {{.Wort}}</span>{{end}}{{end}}</div>{{end}}{{end}}
