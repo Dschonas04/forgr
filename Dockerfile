@@ -6,7 +6,7 @@ COPY . .
 ARG VERSION=entwicklung
 RUN CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.version=$VERSION" -o /forgr .
 
-FROM alpine:3.24
+FROM alpine:3.25
 RUN apk add --no-cache ca-certificates tzdata git git-daemon && adduser -D -u 10001 forgr \
  && mkdir /einstellungen /daten && chown forgr /einstellungen /daten
 ENV TZ=Europe/Berlin FORGR_SSO_DATEI=/einstellungen/sso.json FORGR_REPOS=/daten/repos HOME=/daten
